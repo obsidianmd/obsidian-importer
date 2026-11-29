@@ -14,7 +14,7 @@ import {
 	PageObjectResponse,
 	Heading1BlockObjectResponse
 } from '@notionhq/client';
-import { Vault, App } from 'obsidian';
+import { Vault, App, TFile } from 'obsidian';
 import { ImportContext } from '../../import-context';
 import type { FormulaImportStrategy } from '../../base';
 
@@ -68,6 +68,12 @@ export interface DatabaseProcessingContext {
 		databaseTag: string,
 	) => Promise<boolean> | boolean;
 	blocksCache?: Map<string, BlockObjectResponse[]>; // Cache of fetched blocks for recursive search
+	/** Bases earlier imports wrote, by the data source ID recorded in each, without dashes. */
+	importedBases?: () => Promise<Map<string, TFile>>;
+	/** The note an earlier import wrote for a Notion page, found by its recorded ID. */
+	importedNote?: (pageId: string) => TFile | null;
+	/** Notes keep no Notion ID, so an earlier import is looked for where it would have been written. */
+	matchByPath?: boolean;
 }
 
 /** Database and data-source responses already fetched during this import, by ID. */
@@ -194,6 +200,10 @@ export interface CreateBaseFileParams {
 	/** Notion views, whose boards become kanban views. */
 	views?: DataSourceViewObjectResponse[];
 	coverPropertyName?: string;
+	/** The base an earlier import wrote for this database, to write over. */
+	existingBaseFile?: TFile;
+	/** The data source's ID, written into the base so the next import finds it. */
+	notionId?: string;
 }
 
 /**
@@ -207,6 +217,7 @@ export interface GenerateBaseFileContentParams {
 	/** Notion views, whose boards become kanban views. */
 	views?: DataSourceViewObjectResponse[];
 	coverPropertyName?: string;
+	notionId?: string;
 }
 
 /**

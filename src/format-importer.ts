@@ -1854,16 +1854,20 @@ export abstract class FormatImporter {
 			: i18n.reason.editedSinceImport());
 	}
 
+	/** The note an earlier import wrote for a source ID, if it is still in the vault. */
+	protected importedNote(sourceId: string): TFile | null {
+		const known = this.importedById?.get(sourceId);
+		return known && this.vault.getAbstractFileByPath(known.path) === known ? known : null;
+	}
+
 	/** Find a previous import by source ID, falling back to its expected path. */
 	protected previouslyImported(fullPath: string, sourceId?: string): TFile | null {
 		const { idProperty } = this;
 
 		if (idProperty && sourceId) {
-			const known = this.importedById?.get(sourceId);
+			const known = this.importedNote(sourceId);
 			// A note this run has already taken belongs to whatever took it.
-			if (known && !this.hasClaimed(known.path) && this.vault.getAbstractFileByPath(known.path) === known) {
-				return known;
-			}
+			if (known && !this.hasClaimed(known.path)) return known;
 		}
 
 		// A second source note with this path needs its own file.

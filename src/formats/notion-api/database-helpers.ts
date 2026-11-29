@@ -12,11 +12,12 @@ import {
 	PageObjectResponse,
 	PartialPageObjectResponse
 } from '@notionhq/client';
-import { normalizePath, stringifyYaml, BasesConfigFile, TFile } from 'obsidian';
+import { normalizePath, stringifyYaml, BasesConfigFile, TFile, TFolder, Vault } from 'obsidian';
 import { ImportContext } from '../../import-context';
-import { sanitizeFileName, getUniqueFilePath, updatePropertyTypes } from '../../util';
+import { availableFileName, sanitizeFileName, getUniqueFilePath, updatePropertyTypes } from '../../util';
 import { i18n } from '../../i18n';
 import { parseFilePath } from '../../filesystem';
+import { NOTION_ID_PROPERTY } from '../../constants';
 import {
 	dataSourceOwnerId,
 	fetchAllBlocks,
@@ -146,7 +147,7 @@ export async function convertChildDatabase(
 		}
 		else {
 			// Fallback to wiki link if file not found
-			return `![[${result.sanitizedTitle}.base]]`;
+			return `![[${parseFilePath(result.baseFilePath).name}]]`;
 		}
 	}
 	catch (error) {
@@ -358,20 +359,13 @@ export async function importDatabaseCore(
 
 	// Only create database folder after successfully validating data source and querying pages
 	// This prevents creating empty folders for linked databases or databases with permission errors
-	// For incremental import: reuse existing folder if it exists, otherwise create a unique one
-	const baseFolderPath = normalizePath(currentPageFolderPath ? `${currentPageFolderPath}/${sanitizedTitle}` : sanitizedTitle);
-	
-	let databaseFolderPath: string;
-	// Use adapter.exists for reliable check
-	if (await vault.adapter.exists(baseFolderPath)) {
-		// Reuse existing folder for incremental import
-		databaseFolderPath = baseFolderPath;
-	}
-	else {
-		// Create new folder with unique name if needed
-		databaseFolderPath = getUniqueFilePath(vault, currentPageFolderPath, sanitizedTitle);
-		await vault.createFolder(normalizePath(databaseFolderPath));
-	}
+	const importedBases = await context.importedBases?.() ?? new Map<string, TFile>();
+	const recorded = importedBases.get(dataSourceId.replace(/-/g, ''));
+	const earlier = (recorded ? { folderPath: parseFilePath(recorded.path).parent, baseFile: recorded } : null)
+		?? earlierImport(databasePages, context, new Set(importedBases.values()))
+		?? (context.matchByPath ? atNamedPath(vault, currentPageFolderPath, sanitizedTitle, processedDatabases) : null);
+	const databaseFolderPath = earlier?.folderPath ?? getUniqueFilePath(vault, currentPageFolderPath, sanitizedTitle);
+	if (!earlier) await vault.createFolder(normalizePath(databaseFolderPath));
 
 	// Create .base file before importing pages
 	// This allows pages to reference the .base file in their frontmatter
@@ -382,6 +376,8 @@ export async function importDatabaseCore(
 		vault,
 		databaseName: sanitizedTitle,
 		databaseFolderPath,
+		existingBaseFile: earlier?.baseFile ?? undefined,
+		notionId: dataSourceId,
 		dataSourceProperties,
 		formulaStrategy,
 		databasePropertyName,
@@ -448,6 +444,68 @@ export async function importDatabaseCore(
 	return { sanitizedTitle, baseFilePath, databasePages, dataSourceId, dataSourceProperties };
 }
 
+interface EarlierImport {
+	folderPath: string;
+	baseFile: TFile | null;
+}
+
+/**
+ * Where an import from before bases recorded their Notion ID put this
+ * database, found through its rows: the base their tag links to, resolved
+ * from the row as Obsidian does, or the folder the rows are in if that base
+ * is gone. Names and visit order would mix up databases that share a title.
+ */
+function earlierImport(pages: PageObjectResponse[], context: DatabaseProcessingContext, recordedBases: Set<TFile>): EarlierImport | null {
+	const { app, importedNote, processedDatabases, databasePropertyName = 'base' } = context;
+	if (!importedNote) return null;
+
+	// A base another database took this run, or that records another database's ID, is that database's.
+	const claimed = new Set([...processedDatabases.values()].map(database => database.baseFilePath.toLowerCase()));
+	let rowFolder: string | null = null;
+	for (const page of pages) {
+		const note = importedNote(page.id);
+		if (!note) continue;
+
+		const tag: unknown = app.metadataCache.getFileCache(note)?.frontmatter?.[databasePropertyName];
+		const linkpath = typeof tag === 'string' ? /^\[\[([^\]|#]+)/.exec(tag)?.[1] : undefined;
+		const base = linkpath ? app.metadataCache.getFirstLinkpathDest(linkpath, note.path) : null;
+		if (base?.extension === 'base') {
+			if (claimed.has(base.path.toLowerCase()) || recordedBases.has(base)) continue;
+			return { folderPath: parseFilePath(base.path).parent, baseFile: base };
+		}
+
+		// A row with pages of its own is in a folder of its own name.
+		const { parent, basename } = parseFilePath(note.path);
+		const holding = parseFilePath(parent);
+		rowFolder ??= holding.name.toLowerCase() === basename.toLowerCase() ? holding.parent : parent;
+	}
+
+	return rowFolder === null ? null : { folderPath: rowFolder, baseFile: null };
+}
+
+/**
+ * Where an import that kept no Notion IDs put this database: the folder named
+ * after it, unless this run gave that folder to another database.
+ */
+function atNamedPath(
+	vault: Vault,
+	parentPath: string,
+	title: string,
+	processedDatabases: Map<string, DatabaseInfo>
+): EarlierImport | null {
+	const taken = [...processedDatabases.values()];
+	const folder = vault.getAbstractFileByPathInsensitive(normalizePath(parentPath ? `${parentPath}/${title}` : title));
+	if (!(folder instanceof TFolder) || taken.some(database => sameVaultPath(database.folderPath, folder.path))) return null;
+
+	const base = vault.getAbstractFileByPathInsensitive(normalizePath(`${folder.path}/${title}.base`));
+	const baseFile = base instanceof TFile && !taken.some(database => sameVaultPath(database.baseFilePath, base.path)) ? base : null;
+	return { folderPath: folder.path, baseFile };
+}
+
+function sameVaultPath(a: string, b: string): boolean {
+	return normalizePath(a).toLowerCase() === normalizePath(b).toLowerCase();
+}
+
 /**
  * The database's own views of one of its data sources, or none if Notion
  * won't list them. Listing by data source instead would also return linked
@@ -499,11 +557,17 @@ export async function createBaseFile(params: CreateBaseFileParams): Promise<stri
 		databasePropertyName = 'base',
 		views,
 		coverPropertyName,
+		existingBaseFile,
+		notionId,
 	} = params;
 
-	// Generate .base file content
+	// Nothing here reads duplicateHandling, deliberately: "Skip" is about not
+	// writing over notes, and a .base is generated from the schema, which a
+	// stale view of is no use to anyone.
+	const baseFilePath = existingBaseFile?.path ?? newBaseFilePath(vault, databaseFolderPath, databaseName);
 	const baseContent = generateBaseFileContent({
-		databaseName,
+		databaseName: parseFilePath(baseFilePath).basename,
+		notionId,
 		dataSourceProperties,
 		formulaStrategy,
 		databasePropertyName,
@@ -511,32 +575,24 @@ export async function createBaseFile(params: CreateBaseFileParams): Promise<stri
 		coverPropertyName,
 	});
 
-	// Create or update .base file in the database folder (same level as database pages)
-	const baseFilePath = normalizePath(`${databaseFolderPath}/${databaseName}.base`);
+	if (existingBaseFile) await vault.modify(existingBaseFile, baseContent);
+	else await vault.create(baseFilePath, baseContent);
 
-	// Nothing here reads duplicateHandling, deliberately: "Skip" is about not
-	// writing over notes, and a .base is generated from the schema, which a
-	// stale view of is no use to anyone.
-	// Use adapter.exists for reliable check
-	if (await vault.adapter.exists(baseFilePath)) {
-		// Update existing .base file with latest database properties
-		const existingFile = vault.getAbstractFileByPath(baseFilePath);
-		if (existingFile instanceof TFile) {
-			await vault.modify(existingFile, baseContent);
-		}
-		else {
-			// File exists but not recognized as TFile, use adapter to write directly
-			await vault.adapter.write(baseFilePath, baseContent);
-		}
-		return baseFilePath;
-	}
+	return baseFilePath;
+}
 
-	// File doesn't exist, create new one with unique name if needed
-	const finalPath = getUniqueFilePath(vault, databaseFolderPath, `${databaseName}.base`);
-
-	await vault.create(finalPath, baseContent);
-
-	return finalPath;
+/**
+ * A base in the database's folder, named so no other base in the vault has
+ * its name. Its filter links to it by name, which Obsidian resolves from the
+ * vault root, so two bases with one name would both list the rows of
+ * whichever one it picks.
+ */
+function newBaseFilePath(vault: Vault, databaseFolderPath: string, databaseName: string): string {
+	const taken = new Set(vault.getAllLoadedFiles()
+		.filter(file => file instanceof TFile && file.extension === 'base')
+		.map(file => file.name.toLowerCase()));
+	const name = availableFileName(`${databaseName}.base`, candidate => taken.has(candidate.toLowerCase()));
+	return normalizePath(`${databaseFolderPath}/${name}`);
 }
 
 /**
@@ -550,6 +606,7 @@ function generateBaseFileContent(params: GenerateBaseFileContentParams): string 
 		databasePropertyName = 'base',
 		views = [],
 		coverPropertyName = 'cover',
+		notionId,
 	} = params;
 
 	// Map Notion properties to Obsidian properties
@@ -566,7 +623,9 @@ function generateBaseFileContent(params: GenerateBaseFileContentParams): string 
 	}
 
 	// Build BasesConfigFile object
-	const baseConfig: BasesConfigFile = {
+	const baseConfig: BasesConfigFile & { [NOTION_ID_PROPERTY]?: string } = {
+		// Bases keep a key they don't know when they save, so the next import finds this file by it
+		...(notionId ? { [NOTION_ID_PROPERTY]: notionId } : {}),
 		// Filter to include only pages that link to this .base file
 		// Pages have a frontmatter property (e.g., "base") that contains [[database name.base]]
 		filters: {

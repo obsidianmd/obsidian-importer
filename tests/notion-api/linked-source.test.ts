@@ -21,7 +21,7 @@ import { convertChildDatabase, importDatabaseCore } from '../../src/formats/noti
 import type { DatabaseProcessingContext } from '../../src/formats/notion-api/types';
 import { createPlaceholder, PlaceholderType } from '../../src/formats/notion-api/utils';
 import { answerRequests } from '../shims/obsidian';
-import { MemoryVault, memoryApp } from '../shims/vault';
+import { MemoryVault, linkingApp, memoryApp } from '../shims/vault';
 
 const ids = {
 	root: '10000000-0000-4000-8000-000000000001',
@@ -115,7 +115,8 @@ class DatabaseImporter extends NotionAPIImporter {
 }
 
 async function importerFor(vault: MemoryVault, mode = DuplicateHandling.Skip) {
-	const subject = new DatabaseImporter(memoryApp(vault), {
+	// A reimport finds a database's base through the link on its rows.
+	const subject = new DatabaseImporter(linkingApp(vault), {
 		sourceEl: null, optionsEl: null, plugin: { loadData: async () => ({}) },
 	} as never);
 	subject.duplicateHandling = mode;
@@ -343,7 +344,7 @@ test('distinct data sources with an Untitled database name are both imported', a
 	await vault.createFolder(context.currentPageFolderPath);
 	await importDatabaseCore(ids.album, context);
 	assert.deepEqual(imported, [ids.source, ids.wrapper]);
-	assert.deepEqual(vault.paths().sort(), ['Notion/Other/Untitled/Untitled.base', 'Notion/Untitled/Untitled.base']);
+	assert.deepEqual(vault.paths().sort(), ['Notion/Other/Untitled/Untitled 1.base', 'Notion/Untitled/Untitled.base']);
 });
 
 test('an owner ID without dashes still matches the source parent', async () => {
