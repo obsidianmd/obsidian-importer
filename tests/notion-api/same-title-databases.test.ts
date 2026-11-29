@@ -332,6 +332,9 @@ test('without saved Notion IDs, a reimport finds a database by its folder name',
 	const home = page('Home', database('Tasks', page('Write report')));
 	await importInto(vault, home, false);
 	const before = vault.paths().sort();
+	// As an import from before bases recorded their ID left it.
+	const base = `${OUTPUT}/Home/Tasks/Tasks.base`;
+	await vault.adapter.write(base, String(vault.contents.get(base)).replace(/^notion-id: .+\n/m, ''));
 
 	await importInto(vault, home, false);
 
