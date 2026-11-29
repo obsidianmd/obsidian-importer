@@ -29,12 +29,14 @@ const SCHEMA = {
 	Name: { id: 'title', name: 'Name', type: 'title' },
 } as never;
 
-async function writeBase(vault: MemoryVault, name: string): Promise<string> {
+/** `existing` is the base an earlier import wrote, which the database's rows lead back to. */
+async function writeBase(vault: MemoryVault, name: string, existing?: string): Promise<string> {
 	return await createBaseFile({
 		vault: vault as never,
 		databaseName: name,
 		databaseFolderPath: 'Notion/Roadmap',
 		dataSourceProperties: SCHEMA,
+		existingBaseFile: existing ? vault.getAbstractFileByPath(existing) as never : undefined,
 	});
 }
 
@@ -44,7 +46,7 @@ test('Notion writes one .base for a database, however many times it is imported'
 	await vault.createFolder('Notion/Roadmap');
 
 	const first = await writeBase(vault, 'Roadmap');
-	const second = await writeBase(vault, 'Roadmap');
+	const second = await writeBase(vault, 'Roadmap', first);
 
 	assert.equal(first, 'Notion/Roadmap/Roadmap.base');
 	assert.equal(second, first, 'the second import writes the same file, not "Roadmap 1.base"');
@@ -59,7 +61,7 @@ test('and replaces what is in it with what the schema now says', async () => {
 
 	const generated = vault.contents.get(path);
 	await vault.adapter.write(path, 'views: []\n# edited by hand\n');
-	await writeBase(vault, 'Roadmap');
+	await writeBase(vault, 'Roadmap', path);
 
 	assert.equal(vault.contents.get(path), generated);
 });

@@ -1040,6 +1040,7 @@ export class NotionAPIImporter extends FormatImporter {
 					coverPropertyName: this.coverPropertyName,
 					processedDatabases: this.processedDatabases,
 					databaseLookups: this.databaseLookups,
+					...this.earlierImports(),
 					relationPlaceholders: this.relationPlaceholders,
 					onBaseFileWritten: path => this.lastBaseFilePath = path,
 					databasePropertyName: this.databasePropertyName,
@@ -1304,6 +1305,7 @@ export class NotionAPIImporter extends FormatImporter {
 					coverPropertyName: this.coverPropertyName,
 					processedDatabases: this.processedDatabases,
 					databaseLookups: this.databaseLookups,
+					...this.earlierImports(),
 					relationPlaceholders: this.relationPlaceholders,
 					onBaseFileWritten: path => this.lastBaseFilePath = path,
 					databasePropertyName: this.databasePropertyName, // Add database property name for child databases
@@ -1650,6 +1652,7 @@ export class NotionAPIImporter extends FormatImporter {
 				coverPropertyName: this.coverPropertyName,
 				processedDatabases: this.processedDatabases,
 				databaseLookups: this.databaseLookups,
+				...this.earlierImports(),
 				relationPlaceholders: this.relationPlaceholders,
 				onBaseFileWritten: path => this.lastBaseFilePath = path,
 				shouldPrefetchDatabaseBlocks: (page, parentPath, databaseTag) => this.shouldPrefetchDatabaseBlocks(page, parentPath, databaseTag),
@@ -2142,6 +2145,14 @@ export class NotionAPIImporter extends FormatImporter {
 	 * The folder a page with children keeps them in, reused when it is already
 	 * there so a second import does not make another one beside it.
 	 */
+	/** How a database finds what an earlier import wrote for it. */
+	private earlierImports(): Pick<DatabaseProcessingContext, 'importedNote' | 'matchByPath'> {
+		return {
+			importedNote: pageId => this.importedNote(pageId),
+			matchByPath: !this.saveSourceId,
+		};
+	}
+
 	private pageFolder(parentPath: string, title: string): string {
 		const base = normalizePath(parentPath ? `${parentPath}/${title}` : title);
 		if (this.vault.getAbstractFileByPath(base) instanceof TFolder) return base;

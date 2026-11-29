@@ -21,7 +21,7 @@ import { convertChildDatabase, importDatabaseCore } from '../../src/formats/noti
 import type { DatabaseProcessingContext } from '../../src/formats/notion-api/types';
 import { createPlaceholder, PlaceholderType } from '../../src/formats/notion-api/utils';
 import { answerRequests } from '../shims/obsidian';
-import { MemoryVault, memoryApp } from '../shims/vault';
+import { MemoryVault, linkingApp, memoryApp } from '../shims/vault';
 
 const ids = {
 	root: '10000000-0000-4000-8000-000000000001',
@@ -115,7 +115,8 @@ class DatabaseImporter extends NotionAPIImporter {
 }
 
 async function importerFor(vault: MemoryVault, mode = DuplicateHandling.Skip) {
-	const subject = new DatabaseImporter(memoryApp(vault), {
+	// A reimport finds a database's base through the link on its rows.
+	const subject = new DatabaseImporter(linkingApp(vault), {
 		sourceEl: null, optionsEl: null, plugin: { loadData: async () => ({}) },
 	} as never);
 	subject.duplicateHandling = mode;
