@@ -343,7 +343,7 @@ test('distinct data sources with an Untitled database name are both imported', a
 	await vault.createFolder(context.currentPageFolderPath);
 	await importDatabaseCore(ids.album, context);
 	assert.deepEqual(imported, [ids.source, ids.wrapper]);
-	assert.deepEqual(vault.paths().sort(), ['Notion/Other/Untitled/Untitled.base', 'Notion/Untitled/Untitled.base']);
+	assert.deepEqual(vault.paths().sort(), ['Notion/Other/Untitled/Untitled 1.base', 'Notion/Untitled/Untitled.base']);
 });
 
 test('an owner ID without dashes still matches the source parent', async () => {
