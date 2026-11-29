@@ -9,8 +9,9 @@
  * finds its own base. `rowsShownBy` follows both rules, through a copy of
  * Obsidian's link resolution, to say which notes a base lists.
  *
- * A reimport has to find each database where the last import put it, by its
- * rows rather than by its title or the order Notion lists databases in.
+ * A reimport has to find each database where the last import put it, by the
+ * Notion ID its base records, or for a base from before that, by its rows,
+ * rather than by its title or the order Notion lists databases in.
  */
 import '../shims/dom';
 import '../shims/runtime';
@@ -337,8 +338,7 @@ test('without saved Notion IDs, a reimport finds a database by its folder name',
 	assert.deepEqual(vault.paths().sort(), before);
 });
 
-// An empty database has no rows to be found by, so the page that embeds it
-// leads back to its base, and a top-level one is matched on its content.
+// An empty database has no rows to be found by, only the ID in its base.
 test('an empty database, imported again twice, adds no files', async () => {
 	const vault = await emptyVault();
 	const tasks = database('Tasks');
@@ -350,7 +350,6 @@ test('an empty database, imported again twice, adds no files', async () => {
 	await importInto(vault, home);
 	assert.deepEqual(vault.paths().sort(), before);
 
-	// A new column changes what the base holds; the page still leads back to it.
 	withProperty(tasks, 'Due');
 	await importInto(vault, home);
 	assert.deepEqual(vault.paths().sort(), before);
@@ -365,7 +364,6 @@ test('an empty database, imported again twice, adds no files', async () => {
 
 test('reordering empty same-titled databases keeps each on its own base', async () => {
 	const vault = await emptyVault();
-	// The one with rows writes what the first empty one would, apart from its name.
 	const withRows = database('Tasks', page('Write report'));
 	const home = page('Home', withRows, database('Tasks'), withProperty(database('Tasks'), 'Owner'));
 	await importInto(vault, home);
@@ -386,4 +384,39 @@ test('reordering empty same-titled databases keeps each on its own base', async 
 	home.children.unshift(withProperty(database('Tasks', page('Plan launch')), 'Budget'));
 	await importInto(vault, home);
 	assert.deepEqual(bases.map(columnOf), before);
+});
+
+test('a base the user edited in Obsidian is still found by its Notion ID', async () => {
+	const vault = await emptyVault();
+	const ideas = database('Ideas');
+	const root = page('Workspace', ideas);
+	await importInto(vault, root, true, ideas);
+	const [base] = vault.paths().filter(path => path.endsWith('.base'));
+	const id = /^notion-id: (.+)$/m.exec(String(vault.contents.get(base)))?.[1];
+	assert.equal(id, idOf(ideas, 'source'), 'the base records its data source');
+
+	// What Bases writes back when the user adds a view: the key it doesn't know is kept.
+	const edited = `${String(vault.contents.get(base))}  - type: cards\n    name: Board\n`;
+	await vault.adapter.write(base, edited);
+	const before = vault.paths().sort();
+	await importInto(vault, root, true, ideas);
+
+	assert.deepEqual(vault.paths().sort(), before);
+	assert.ok(String(vault.contents.get(base)).includes(`notion-id: ${id}`));
+});
+
+test('a base from before bases recorded an ID is found through its rows, and gains one', async () => {
+	const vault = await emptyVault();
+	const tasks = database('Tasks', page('Write report'));
+	const home = page('Home', tasks);
+	await importInto(vault, home);
+	const base = baseOf(vault, tasks);
+	await vault.adapter.write(base, String(vault.contents.get(base)).replace(/^notion-id: .+\n/m, ''));
+	const before = vault.paths().sort();
+
+	await importInto(vault, home);
+
+	assert.deepEqual(vault.paths().sort(), before);
+	assert.ok(String(vault.contents.get(base)).includes(`notion-id: ${idOf(tasks, 'source')}`));
+	assertOwnBases(vault, tasks);
 });

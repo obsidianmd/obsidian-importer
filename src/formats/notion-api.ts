@@ -1,4 +1,4 @@
-import { FrontMatterCache, Notice, normalizePath, requestUrl, requireApiVersion, TFile, TFolder, DataWriteOptions } from 'obsidian';
+import { FrontMatterCache, Notice, normalizePath, parseYaml, requestUrl, requireApiVersion, TFile, TFolder, DataWriteOptions } from 'obsidian';
 import { DuplicateHandling, FormatImporter, leavesTheNoteAlone, NoteTemplateSample, TEMPLATE_PREVIEW_LIMIT } from '../format-importer';
 import { ImportContext } from '../import-context';
 import { i18n } from '../i18n';
@@ -371,6 +371,7 @@ export class NotionAPIImporter extends FormatImporter {
 	private outputRootPath: string = '';
 	// Track all processed databases for relation resolution
 	private processedDatabases: Map<string, DatabaseInfo> = new Map();
+	private importedBases: Promise<Map<string, TFile>> | null = null;
 	private databaseLookups: DatabaseLookups = createDatabaseLookups();
 	// Track all relation placeholders that need to be replaced
 	private relationPlaceholders: RelationPlaceholder[] = [];
@@ -1296,7 +1297,6 @@ export class NotionAPIImporter extends FormatImporter {
 					ctx,
 					currentPageFolderPath: pageFolderPath,
 					currentFilePath: mdFilePath, // For link generation
-					parentPageId: pageId,
 					client: this.notionClient!,
 					vault: this.vault,
 					app: this.app,
@@ -2146,12 +2146,37 @@ export class NotionAPIImporter extends FormatImporter {
 	 * How a database finds what an earlier import wrote for it. "Create a copy"
 	 * looks for nothing, so each database gets a folder and base of its own.
 	 */
-	private earlierImports(): Pick<DatabaseProcessingContext, 'importedNote' | 'matchByPath'> {
+	private earlierImports(): Pick<DatabaseProcessingContext, 'importedBase' | 'importedNote' | 'matchByPath'> {
+		if (this.duplicateHandling === DuplicateHandling.CreateCopy) return { matchByPath: !this.saveSourceId };
 		return {
-			importedNote: this.duplicateHandling === DuplicateHandling.CreateCopy
-				? undefined : pageId => this.importedNote(pageId),
+			importedBase: async dataSourceId => (await this.basesByNotionId()).get(dataSourceId.replace(/-/g, '')) ?? null,
+			importedNote: pageId => this.importedNote(pageId),
 			matchByPath: !this.saveSourceId,
 		};
+	}
+
+	override indexImportedNotes(): void {
+		super.indexImportedNotes();
+		this.importedBases = null;
+	}
+
+	/** Every base in the vault that records a Notion ID, read once per import. */
+	private basesByNotionId(): Promise<Map<string, TFile>> {
+		this.importedBases ??= (async () => {
+			const bases = new Map<string, TFile>();
+			for (const file of this.vault.getAllLoadedFiles()) {
+				if (!(file instanceof TFile) || file.extension !== 'base') continue;
+				try {
+					const id: unknown = (parseYaml(await this.vault.cachedRead(file)) as Record<string, unknown> | null)?.[NOTION_ID_PROPERTY];
+					if (typeof id === 'string' && !bases.has(id.replace(/-/g, ''))) bases.set(id.replace(/-/g, ''), file);
+				}
+				catch {
+					// A base that isn't valid YAML records nothing.
+				}
+			}
+			return bases;
+		})();
+		return this.importedBases;
 	}
 
 	/**

@@ -68,8 +68,8 @@ export interface DatabaseProcessingContext {
 		databaseTag: string,
 	) => Promise<boolean> | boolean;
 	blocksCache?: Map<string, BlockObjectResponse[]>; // Cache of fetched blocks for recursive search
-	/** The Notion page holding this database, if it is being imported as part of one. */
-	parentPageId?: string;
+	/** The base an earlier import wrote for a data source, found by the ID recorded in it. */
+	importedBase?: (dataSourceId: string) => Promise<TFile | null>;
 	/** The note an earlier import wrote for a Notion page, found by its recorded ID. */
 	importedNote?: (pageId: string) => TFile | null;
 	/** Notes keep no Notion ID, so an earlier import is looked for where it would have been written. */
@@ -202,6 +202,8 @@ export interface CreateBaseFileParams {
 	coverPropertyName?: string;
 	/** The base an earlier import wrote for this database, to write over. */
 	existingBaseFile?: TFile;
+	/** The data source's ID, written into the base so the next import finds it. */
+	notionId?: string;
 }
 
 /**
@@ -209,14 +211,13 @@ export interface CreateBaseFileParams {
  */
 export interface GenerateBaseFileContentParams {
 	databaseName: string;
-	/** The .base file's own name, which its filter links to. */
-	baseName: string;
 	dataSourceProperties: NotionProperties;
 	formulaStrategy?: FormulaImportStrategy;
 	databasePropertyName?: string; // Property name for linking pages to database
 	/** Notion views, whose boards become kanban views. */
 	views?: DataSourceViewObjectResponse[];
 	coverPropertyName?: string;
+	notionId?: string;
 }
 
 /**
