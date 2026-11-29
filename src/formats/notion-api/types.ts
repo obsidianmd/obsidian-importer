@@ -68,8 +68,8 @@ export interface DatabaseProcessingContext {
 		databaseTag: string,
 	) => Promise<boolean> | boolean;
 	blocksCache?: Map<string, BlockObjectResponse[]>; // Cache of fetched blocks for recursive search
-	/** The base an earlier import wrote for a data source, found by the ID recorded in it. */
-	importedBase?: (dataSourceId: string) => Promise<TFile | null>;
+	/** Bases earlier imports wrote, by the data source ID recorded in each, without dashes. */
+	importedBases?: () => Promise<Map<string, TFile>>;
 	/** The note an earlier import wrote for a Notion page, found by its recorded ID. */
 	importedNote?: (pageId: string) => TFile | null;
 	/** Notes keep no Notion ID, so an earlier import is looked for where it would have been written. */

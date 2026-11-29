@@ -2146,10 +2146,10 @@ export class NotionAPIImporter extends FormatImporter {
 	 * How a database finds what an earlier import wrote for it. "Create a copy"
 	 * looks for nothing, so each database gets a folder and base of its own.
 	 */
-	private earlierImports(): Pick<DatabaseProcessingContext, 'importedBase' | 'importedNote' | 'matchByPath'> {
+	private earlierImports(): Pick<DatabaseProcessingContext, 'importedBases' | 'importedNote' | 'matchByPath'> {
 		if (this.duplicateHandling === DuplicateHandling.CreateCopy) return { matchByPath: !this.saveSourceId };
 		return {
-			importedBase: async dataSourceId => (await this.basesByNotionId()).get(dataSourceId.replace(/-/g, '')) ?? null,
+			importedBases: () => this.basesByNotionId(),
 			importedNote: pageId => this.importedNote(pageId),
 			matchByPath: !this.saveSourceId,
 		};

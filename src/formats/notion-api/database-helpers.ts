@@ -359,9 +359,10 @@ export async function importDatabaseCore(
 
 	// Only create database folder after successfully validating data source and querying pages
 	// This prevents creating empty folders for linked databases or databases with permission errors
-	const recorded = await context.importedBase?.(dataSourceId);
+	const importedBases = await context.importedBases?.() ?? new Map<string, TFile>();
+	const recorded = importedBases.get(dataSourceId.replace(/-/g, ''));
 	const earlier = (recorded ? { folderPath: parseFilePath(recorded.path).parent, baseFile: recorded } : null)
-		?? earlierImport(databasePages, context)
+		?? earlierImport(databasePages, context, new Set(importedBases.values()))
 		?? (context.matchByPath ? atNamedPath(vault, currentPageFolderPath, sanitizedTitle, processedDatabases) : null);
 	const databaseFolderPath = earlier?.folderPath ?? getUniqueFilePath(vault, currentPageFolderPath, sanitizedTitle);
 	if (!earlier) await vault.createFolder(normalizePath(databaseFolderPath));
@@ -454,11 +455,11 @@ interface EarlierImport {
  * from the row as Obsidian does, or the folder the rows are in if that base
  * is gone. Names and visit order would mix up databases that share a title.
  */
-function earlierImport(pages: PageObjectResponse[], context: DatabaseProcessingContext): EarlierImport | null {
+function earlierImport(pages: PageObjectResponse[], context: DatabaseProcessingContext, recordedBases: Set<TFile>): EarlierImport | null {
 	const { app, importedNote, processedDatabases, databasePropertyName = 'base' } = context;
 	if (!importedNote) return null;
 
-	// A base another database took this run is that database's.
+	// A base another database took this run, or that records another database's ID, is that database's.
 	const claimed = new Set([...processedDatabases.values()].map(database => database.baseFilePath.toLowerCase()));
 	let rowFolder: string | null = null;
 	for (const page of pages) {
@@ -469,7 +470,7 @@ function earlierImport(pages: PageObjectResponse[], context: DatabaseProcessingC
 		const linkpath = typeof tag === 'string' ? /^\[\[([^\]|#]+)/.exec(tag)?.[1] : undefined;
 		const base = linkpath ? app.metadataCache.getFirstLinkpathDest(linkpath, note.path) : null;
 		if (base?.extension === 'base') {
-			if (claimed.has(base.path.toLowerCase())) continue;
+			if (claimed.has(base.path.toLowerCase()) || recordedBases.has(base)) continue;
 			return { folderPath: parseFilePath(base.path).parent, baseFile: base };
 		}
 

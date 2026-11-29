@@ -283,6 +283,25 @@ test('reordering same-titled databases in Notion keeps each on its own base', as
 	assert.deepEqual(assertOwnBases(vault, first, second), bases);
 });
 
+test('a row moved to a new database does not take its old database\'s base', async () => {
+	const vault = await emptyVault();
+	const moved = page('Call supplier');
+	const original = withProperty(database('Tasks', page('Write report'), moved), 'Due');
+	const home = page('Home', original);
+	await importInto(vault, home);
+	const [originalBase] = assertOwnBases(vault, original);
+
+	original.rows.pop();
+	const added = withProperty(database('Calls', moved), 'Owner');
+	home.children.unshift(added);
+	await importInto(vault, home);
+
+	assert.equal(baseOf(vault, original), originalBase);
+	assert.ok(String(vault.contents.get(originalBase)).includes('displayName: Due'), `${originalBase} keeps its columns`);
+	const bases = vault.paths().filter(path => path.endsWith('.base'));
+	assert.equal(bases.length, 2, `the new database has a base of its own: ${bases.join(', ')}`);
+});
+
 test('a new database does not take the folder of one titled like its numbered copy', async () => {
 	const vault = await emptyVault();
 	const tasks = withProperty(database('Tasks', page('Write report')), 'Due');
