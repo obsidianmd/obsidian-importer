@@ -68,6 +68,8 @@ export interface DatabaseProcessingContext {
 		databaseTag: string,
 	) => Promise<boolean> | boolean;
 	blocksCache?: Map<string, BlockObjectResponse[]>; // Cache of fetched blocks for recursive search
+	/** The Notion page holding this database, if it is being imported as part of one. */
+	parentPageId?: string;
 	/** The note an earlier import wrote for a Notion page, found by its recorded ID. */
 	importedNote?: (pageId: string) => TFile | null;
 	/** Notes keep no Notion ID, so an earlier import is looked for where it would have been written. */
@@ -207,6 +209,8 @@ export interface CreateBaseFileParams {
  */
 export interface GenerateBaseFileContentParams {
 	databaseName: string;
+	/** The .base file's own name, which its filter links to. */
+	baseName: string;
 	dataSourceProperties: NotionProperties;
 	formulaStrategy?: FormulaImportStrategy;
 	databasePropertyName?: string; // Property name for linking pages to database

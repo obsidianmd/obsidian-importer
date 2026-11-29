@@ -1296,6 +1296,7 @@ export class NotionAPIImporter extends FormatImporter {
 					ctx,
 					currentPageFolderPath: pageFolderPath,
 					currentFilePath: mdFilePath, // For link generation
+					parentPageId: pageId,
 					client: this.notionClient!,
 					vault: this.vault,
 					app: this.app,
@@ -2142,17 +2143,21 @@ export class NotionAPIImporter extends FormatImporter {
 	}
 
 	/**
-	 * The folder a page with children keeps them in, reused when it is already
-	 * there so a second import does not make another one beside it.
+	 * How a database finds what an earlier import wrote for it. "Create a copy"
+	 * looks for nothing, so each database gets a folder and base of its own.
 	 */
-	/** How a database finds what an earlier import wrote for it. */
 	private earlierImports(): Pick<DatabaseProcessingContext, 'importedNote' | 'matchByPath'> {
 		return {
-			importedNote: pageId => this.importedNote(pageId),
+			importedNote: this.duplicateHandling === DuplicateHandling.CreateCopy
+				? undefined : pageId => this.importedNote(pageId),
 			matchByPath: !this.saveSourceId,
 		};
 	}
 
+	/**
+	 * The folder a page with children keeps them in, reused when it is already
+	 * there so a second import does not make another one beside it.
+	 */
 	private pageFolder(parentPath: string, title: string): string {
 		const base = normalizePath(parentPath ? `${parentPath}/${title}` : title);
 		if (this.vault.getAbstractFileByPath(base) instanceof TFolder) return base;

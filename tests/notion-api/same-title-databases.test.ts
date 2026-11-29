@@ -128,13 +128,14 @@ class FolderAwareVault extends MemoryVault {
 }
 
 class PageImporter extends NotionAPIImporter {
-	async importRoot(ctx: ImportContext, client: unknown, rootId: string) {
+	async importRoot(ctx: ImportContext, client: unknown, rootId: string, topLevel?: DatabaseSpec) {
 		this.notionClient = client as never;
 		(this as any).outputRootPath = OUTPUT;
 		(this as any).processedPages.clear();
 		(this as any).processedDatabases.clear();
 		this.indexImportedNotes();
-		await this.fetchAndImportPage({ ctx, pageId: rootId, parentPath: OUTPUT });
+		if (topLevel) await this.importTopLevelDatabase(ctx, idOf(topLevel), OUTPUT);
+		else await this.fetchAndImportPage({ ctx, pageId: rootId, parentPath: OUTPUT });
 		if (!this.saveSourceId) await this.cleanupNotionIds(ctx);
 	}
 }
@@ -145,7 +146,8 @@ async function emptyVault() {
 	return vault;
 }
 
-async function importInto(vault: MemoryVault, root: PageSpec, saveSourceId = true) {
+/** Imports `root`, or with `topLevel`, only that database of it, as the picker does. */
+async function importInto(vault: MemoryVault, root: PageSpec, saveSourceId = true, topLevel?: DatabaseSpec) {
 	const app = Object.assign(linkingApp(vault), { metadataTypeManager: { getAssignedWidget: () => null, setType: () => {} } });
 	const subject = new PageImporter(app, {
 		sourceEl: null, optionsEl: null, plugin: { loadData: async () => ({}) },
@@ -154,7 +156,7 @@ async function importInto(vault: MemoryVault, root: PageSpec, saveSourceId = tru
 	subject.saveSourceId = saveSourceId;
 	await subject.ready;
 	const ctx = new ImportContext();
-	await subject.importRoot(ctx, workspace(root), idOf(root));
+	await subject.importRoot(ctx, workspace(root), idOf(root), topLevel);
 	assert.deepEqual(ctx.failed, []);
 }
 
@@ -333,4 +335,55 @@ test('without saved Notion IDs, a reimport finds a database by its folder name',
 	await importInto(vault, home, false);
 
 	assert.deepEqual(vault.paths().sort(), before);
+});
+
+// An empty database has no rows to be found by, so the page that embeds it
+// leads back to its base, and a top-level one is matched on its content.
+test('an empty database, imported again twice, adds no files', async () => {
+	const vault = await emptyVault();
+	const tasks = database('Tasks');
+	const home = page('Home', tasks);
+	await importInto(vault, home);
+	const before = vault.paths().sort();
+
+	await importInto(vault, home);
+	await importInto(vault, home);
+	assert.deepEqual(vault.paths().sort(), before);
+
+	// A new column changes what the base holds; the page still leads back to it.
+	withProperty(tasks, 'Due');
+	await importInto(vault, home);
+	assert.deepEqual(vault.paths().sort(), before);
+
+	const topLevel = database('Ideas');
+	const workspaceRoot = page('Workspace', topLevel);
+	await importInto(vault, workspaceRoot, true, topLevel);
+	const withTopLevel = vault.paths().sort();
+	await importInto(vault, workspaceRoot, true, topLevel);
+	assert.deepEqual(vault.paths().sort(), withTopLevel);
+});
+
+test('reordering empty same-titled databases keeps each on its own base', async () => {
+	const vault = await emptyVault();
+	// The one with rows writes what the first empty one would, apart from its name.
+	const withRows = database('Tasks', page('Write report'));
+	const home = page('Home', withRows, database('Tasks'), withProperty(database('Tasks'), 'Owner'));
+	await importInto(vault, home);
+	const bases = vault.paths().filter(path => path.endsWith('.base')).sort();
+	const columnOf = (path: string) => /displayName: (Owner|Budget)/.exec(String(vault.contents.get(path)))?.[1];
+	const before = bases.map(columnOf);
+	const rowsBase = baseOf(vault, withRows);
+
+	home.children.reverse();
+	withRows.rows.push(page('Book venue'));
+	await importInto(vault, home);
+
+	assert.deepEqual(vault.paths().filter(path => path.endsWith('.base')).sort(), bases);
+	assert.deepEqual(bases.map(columnOf), before);
+	assert.deepEqual(assertOwnBases(vault, withRows), [rowsBase]);
+
+	// A new database with rows takes no empty one's base.
+	home.children.unshift(withProperty(database('Tasks', page('Plan launch')), 'Budget'));
+	await importInto(vault, home);
+	assert.deepEqual(bases.map(columnOf), before);
 });
