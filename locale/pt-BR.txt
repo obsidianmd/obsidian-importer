@@ -1554,6 +1554,122 @@ translation=Referenciado por {{name}}, mas ausente do grafo
 original=Logseq whiteboards are not supported by Obsidian
 translation=Quadros brancos do Logseq não são suportados pelo Obsidian
 
+[importer.novelwriter.name]
+original=novelWriter
+translation=
+
+[importer.novelwriter.option-text]
+original=novelWriter (.nwx)
+translation=
+
+[importer.novelwriter.file-type]
+original=novelWriter project
+translation=
+
+[importer.novelwriter.label-id]
+original=novelWriter handle
+translation=
+
+[importer.novelwriter.desc-files]
+original=Choose a novelWriter project folder, the one holding nwProject.nwx and content. A folder holding several projects imports each of them.
+translation=
+
+[importer.novelwriter.msg-pick-project]
+original=Choose a novelWriter project folder, the one holding nwProject.nwx.
+translation=
+
+[importer.novelwriter.name-number-chapters]
+original=Number documents in manuscript order
+translation=
+
+[importer.novelwriter.desc-number-chapters]
+original=Prefix novel documents with their position in the manuscript, so they sort in reading order.
+translation=
+
+[importer.novelwriter.name-include-archive]
+original=Include archive
+translation=
+
+[importer.novelwriter.desc-include-archive]
+original=Import documents from the project's archive folder.
+translation=
+
+[importer.novelwriter.name-include-trash]
+original=Include trash
+translation=
+
+[importer.novelwriter.desc-include-trash]
+original=Import documents from the project's trash folder.
+translation=
+
+[importer.novelwriter.name-properties]
+original=Add properties
+translation=
+
+[importer.novelwriter.desc-properties]
+original=Store novelWriter metadata as note properties. The fields below choose which.
+translation=
+
+[importer.novelwriter.name-class]
+original=Class
+translation=
+
+[importer.novelwriter.desc-class]
+original=The item class, such as novel or character, as a "class" property.
+translation=
+
+[importer.novelwriter.name-status]
+original=Status
+translation=
+
+[importer.novelwriter.desc-status]
+original=The status label as a "status" property.
+translation=
+
+[importer.novelwriter.name-importance]
+original=Importance
+translation=
+
+[importer.novelwriter.desc-importance]
+original=The importance label as an "importance" property.
+translation=
+
+[importer.novelwriter.name-dates]
+original=Created and modified dates
+translation=
+
+[importer.novelwriter.desc-dates]
+original=The document's dates as "created" and "modified" properties.
+translation=
+
+[importer.novelwriter.name-project-index]
+original=Create Longform project index
+translation=
+
+[importer.novelwriter.desc-project-index]
+original=Add a project index note beside each novel folder, for plugins that read Longform projects.
+translation=
+
+[importer.novelwriter.name-codex]
+original=Tag lore for Inkswell Codex
+translation=
+
+[importer.novelwriter.desc-codex]
+original=Add a "codex" property to character, location, object, and timeline notes. Requires properties.
+translation=
+
+[importer.novelwriter.reason-excluded]
+original=its folder is excluded by the import options
+translation=
+
+[importer.novelwriter.reason-missing-document]
+original=its document is missing from the project's content folder
+translation=
+
+[importer.novelwriter.reason-index-exists]
+original=a note that is not a Longform project index already exists at its path
+translation=
+
 [importer.onenote.name]
 original=Microsoft OneNote
 translation=Microsoft OneNote

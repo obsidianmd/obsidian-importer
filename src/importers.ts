@@ -13,6 +13,7 @@ import { LogseqImporter } from './formats/logseq';
 import { MarkdownImporter } from './formats/markdown';
 import { NotionImporter } from './formats/notion';
 import { NotionAPIImporter } from './formats/notion-api';
+import { NovelWriterImporter } from './formats/novelwriter';
 import { OneNoteImporter } from './formats/onenote';
 import { OneNoteFileImporter } from './formats/onenote-file';
 import { RoamJSONImporter } from './formats/roam-json';
@@ -89,6 +90,9 @@ export const IMPORTERS: Record<string, ImporterDefinition> = {
 		importer: NotionImporter,
 		helpPermalink: 'import/notion',
 	},
+	'novelwriter': {
+		importer: NovelWriterImporter,
+	},
 	'roam-json': {
 		importer: RoamJSONImporter,
 		helpPermalink: 'import/roam',
@@ -116,6 +120,7 @@ export const FALLBACK_ICONS: Record<string, IconName> = {
 	'files': 'copy',
 	'html': 'code-2',
 	'markdown': 'file-text',
+	'novelwriter': 'feather',
 	'samsung-notes': 'pencil',
 	'textbundle': 'package',
 	'tomboy': 'sticky-note',

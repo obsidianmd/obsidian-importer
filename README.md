@@ -21,6 +21,7 @@ Import guides are hosted on the [official Obsidian Help site](https://obsidian.m
 - [Import from Logseq](https://obsidian.md/help/import/logseq)
 - [Import from Markdown files](https://obsidian.md/help/import/markdown) (.md, .txt)
 - [Import from Textbundle files](https://obsidian.md/help/import/textbundle) (.textbundle, .textpack)
+- Import from [novelWriter](https://novelwriter.io) (.nwx project folders)
 - [Import from Tomboy/Gnote](https://obsidian.md/help/import/tomboy) (.note)
 
 See [Import templates](https://obsidian.md/help/import/templates) for the shared template variables and the additional values provided by each importer.
