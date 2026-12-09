@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='utf-8'?>
+<novelWriterXML appVersion="2.8.2" hexVersion="0x020802f0" fileVersion="1.5" fileRevision="6" timeStamp="2026-06-17 03:18:04">
+  <project id="00000000-0000-4000-8000-000000000000" saveCount="3" autoCount="5" editTime="1200">
+    <name>The Lighthouse Keeper</name>
+    <author>Jane Doe</author>
+  </project>
+  <settings>
+    <status>
+      <entry key="s000001" count="3" color="faded" shape="STAR">New</entry>
+      <entry key="s000002" count="2" color="yellow" shape="CIRCLE_T">Draft</entry>
+      <entry key="s000003" count="1" color="green" shape="STAR">Finished</entry>
+    </status>
+    <importance>
+      <entry key="i000001" count="1" color="purple" shape="SQUARE">New</entry>
+      <entry key="i000002" count="1" color="purple" shape="BLOCK_4">Main</entry>
+    </importance>
+  </settings>
+  <content items="17">
+    <item handle="a00000000000a" parent="None" root="a00000000000a" order="0" type="ROOT" class="NOVEL">
+      <name status="s000001" import="i000001">Novel</name>
+    </item>
+    <item handle="a00000000001a" parent="a00000000000a" root="a00000000000a" order="0" type="FILE" class="NOVEL" layout="DOCUMENT">
+      <name status="s000003" import="i000001">Title Page</name>
+    </item>
+    <item handle="a00000000002a" parent="a00000000000a" root="a00000000000a" order="1" type="FOLDER" class="NOVEL">
+      <name status="s000001" import="i000001">Part One</name>
+    </item>
+    <item handle="a00000000003a" parent="a00000000002a" root="a00000000000a" order="0" type="FILE" class="NOVEL" layout="DOCUMENT">
+      <name status="s000002" import="i000001">The Storm</name>
+    </item>
+    <item handle="a00000000004a" parent="a00000000003a" root="a00000000000a" order="0" type="FILE" class="NOVEL" layout="DOCUMENT">
+      <name status="s000002" import="i000001">Landfall</name>
+    </item>
+    <item handle="a00000000005a" parent="a00000000003a" root="a00000000000a" order="1" type="FILE" class="NOVEL" layout="DOCUMENT">
+      <name status="s000001" import="i000001">The Lamp Goes Out</name>
+    </item>
+    <item handle="a00000000006a" parent="a00000000002a" root="a00000000000a" order="1" type="FILE" class="NOVEL" layout="DOCUMENT">
+      <name status="s000001" import="i000001">Morning: After?</name>
+    </item>
+    <item handle="a00000000007a" parent="a00000000000a" root="a00000000000a" order="2" type="FILE" class="NOVEL" layout="DOCUMENT">
+      <name status="s000001" import="i000001">Epilogue</name>
+    </item>
+    <item handle="b00000000000b" parent="None" root="b00000000000b" order="1" type="ROOT" class="CHARACTER">
+      <name status="s000001" import="i000001">Characters</name>
+    </item>
+    <item handle="b00000000001b" parent="b00000000000b" root="b00000000000b" order="0" type="FILE" class="CHARACTER" layout="NOTE">
+      <name status="s000001" import="i000002">Mara Quill</name>
+    </item>
+    <item handle="c00000000000c" parent="None" root="c00000000000c" order="2" type="ROOT" class="WORLD">
+      <name status="s000001" import="i000001">Locations</name>
+    </item>
+    <item handle="c00000000001c" parent="c00000000000c" root="c00000000000c" order="0" type="FILE" class="WORLD" layout="NOTE">
+      <name status="s000001" import="i000001">lighthouse.md</name>
+    </item>
+    <item handle="c00000000002c" parent="c00000000000c" root="c00000000000c" order="1" type="FILE" class="WORLD" layout="NOTE">
+      <name status="s000001" import="i000001">Missing Harbour</name>
+    </item>
+    <item handle="d00000000000d" parent="None" root="d00000000000d" order="3" type="ROOT" class="ARCHIVE">
+      <name status="s000001" import="i000001">Archive</name>
+    </item>
+    <item handle="d00000000001d" parent="d00000000000d" root="d00000000000d" order="0" type="FILE" class="NOVEL" layout="DOCUMENT">
+      <name status="s000001" import="i000001">Cut Scene</name>
+    </item>
+    <item handle="e00000000000e" parent="None" root="e00000000000e" order="4" type="ROOT" class="TEMPLATE">
+      <name status="s000001" import="i000001">Templates</name>
+    </item>
+    <item handle="f00000000000f" parent="None" root="f00000000000f" order="5" type="ROOT" class="TRASH">
+      <name status="s000001" import="i000001">Trash</name>
+    </item>
+  </content>
+</novelWriterXML>

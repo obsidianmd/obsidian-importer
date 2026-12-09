@@ -3,7 +3,7 @@ export const sentenceCase = {
 	brands: [
 		'Agenda', 'Airtable', 'Apple', 'Apple Journal', 'Apple Notes', 'Bear', 'Craft',
 		'Daily Notes', 'Evernote', 'Excel', 'Gnote', 'GNote', 'Google', 'Google Keep', 'Google Sheets',
-		'Google Takeout', 'Journal app', 'Mac', 'Markdown', 'Microsoft', 'Notion', 'Numbers',
+		'Google Takeout', 'Inkswell', 'Inkswell Codex', 'Journal app', 'Longform', 'Mac', 'Markdown', 'Microsoft', 'Notion', 'novelWriter', 'Numbers',
 		'Logseq', 'Obsidian', 'OneNote', 'Roam', 'Roam Research', 'Samsung Notes', 'Taio', 'Textbundle', 'Tomboy',
 		'Ulysses', 'Windows', 'Zettlr', 'iCloud', 'iCloud Drive',
 	],
