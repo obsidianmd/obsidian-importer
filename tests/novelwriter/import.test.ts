@@ -121,6 +121,19 @@ test('choosing nwProject.nwx imports its project', async () => {
 	assert.ok(vault.getAbstractFileByPath(INDEX));
 });
 
+test('a scripted import of nwProject.nwx finds its project', async () => {
+	const vault = new MemoryVault();
+	const subject = new NovelWriterImporter(indexedApp(vault) as never, { sourceEl: null, outputEl: null, optionsEl: null } as never);
+	await subject.ready;
+	// What ImporterPlugin.runImport does: files, not chosen.
+	subject.files = [new NodePickedFile(nodePath.join(PROJECT, 'nwProject.nwx'))];
+	subject.outputLocation = 'Import';
+	subject.indexImportedNotes();
+	await subject.import(new ImportContext());
+
+	assert.ok(vault.getAbstractFileByPath(INDEX));
+});
+
 test('a folder of projects imports each one', async () => {
 	const { vault } = await importing([new NodePickedFolder(__dirname)]);
 

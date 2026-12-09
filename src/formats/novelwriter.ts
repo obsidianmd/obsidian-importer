@@ -338,7 +338,8 @@ export class NovelWriterImporter extends FormatImporter {
 			}
 		};
 
-		for (const item of this.chosen) {
+		// A scripted import (ImporterPlugin.runImport) sets files rather than chosen.
+		for (const item of this.chosen.length > 0 ? this.chosen : this.files) {
 			if (item.type === 'folder') {
 				await visit(item, 0);
 			}
