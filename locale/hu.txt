@@ -2242,6 +2242,10 @@ translation={{path}} már létezik a széfben, azonos mérettel (inkrementális 
 original=HTTP {{status}}
 translation=HTTP {{status}}
 
+[importer.notion-api.reason-incomplete-download]
+original=incomplete download ({{received}} of {{expected}} bytes)
+translation=
+
 [importer.notion-api.reason-meeting-notes-pending]
 original=Notion has not finished generating them ({{status}})
 translation=A Notion még nem fejezte be a generálásukat ({{status}})

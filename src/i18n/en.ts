@@ -651,6 +651,7 @@ export const en = {
 			reasonEarlierImport: 'an earlier import had already written it',
 			reasonAttachmentExists: '{{path}} is already in the vault, the same size (incremental import)',
 			reasonHttpStatus: 'HTTP {{status}}',
+			reasonIncompleteDownload: 'incomplete download ({{received}} of {{expected}} bytes)',
 			reasonMeetingNotesPending: 'Notion has not finished generating them ({{status}})',
 			reasonRateLimitGaveUp: 'rate limited, and gave up after {{retries}} retries',
 			reasonGaveUp: '{{reason}}, and gave up after {{retries}} retries',

@@ -449,3 +449,124 @@ test('HTTP image suffix correction is consistent between download and range-base
 	assert.deepEqual(asked, ['range', 'full', 'range']);
 	assert.deepEqual(vault.paths(), ['Attachments/download.gif']);
 });
+
+test('full download sends Cache-Control: no-cache so a prior range probe does not poison it', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+	const fullHeaders: Array<Record<string, string> | undefined> = [];
+	let rangeCached = false;
+
+	answerRequests(request => {
+		const headers: Record<string, string> = { 'content-type': 'image/gif' };
+		if (request.headers?.Range === 'bytes=0-0') {
+			rangeCached = true;
+			headers['content-range'] = `bytes 0-0/${GIF.length}`;
+			return {
+				status: 206,
+				headers,
+				arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer,
+			};
+		}
+
+		fullHeaders.push(request.headers);
+		const cacheControl = request.headers?.['Cache-Control'] ?? request.headers?.['cache-control'] ?? '';
+		const bypassesCache = cacheControl.toLowerCase().includes('no-cache');
+		const body = rangeCached && !bypassesCache ? GIF.slice(0, 1) : GIF;
+
+		return {
+			status: 200,
+			headers,
+			arrayBuffer: new Uint8Array(body).buffer,
+		};
+	});
+
+	const attachment: NotionAttachment = { type: 'file', url: 'https://example.com/image.gif', name: 'image.gif' };
+	const result = await downloadAttachment(attachment, contextOverVault(vault, true));
+
+	assert.equal(result.isLocal, true);
+	assert.equal(fullHeaders.length, 1);
+	assert.equal(fullHeaders[0]?.['Cache-Control'], 'no-cache');
+	const saved = vault.getAbstractFileByPath('Attachments/image.gif');
+	assert.ok(saved, 'the attachment should be written to the vault');
+	assert.deepEqual(bytesOf(await vault.readBinary(saved as never)), GIF);
+});
+
+test('a truncated download smaller than the probed size is rejected instead of written', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+
+	answerRequests(request => {
+		const headers: Record<string, string> = { 'content-type': 'image/gif' };
+		if (request.headers?.Range === 'bytes=0-0') {
+			headers['content-range'] = `bytes 0-0/${GIF.length}`;
+			return {
+				status: 206,
+				headers,
+				arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer,
+			};
+		}
+
+		return {
+			status: 200,
+			headers,
+			arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer,
+		};
+	});
+
+	const hosted: NotionAttachment = { type: 'file', url: 'https://example.com/image.gif', name: 'image.gif' };
+	const failures: Array<{ name: string, reason: unknown }> = [];
+	const ctx = contextOverVault(vault, true);
+	(ctx as unknown as { ctx: { reportFailed: unknown } }).ctx.reportFailed = (name: string, reason?: unknown) => {
+		failures.push({ name, reason });
+	};
+
+	const hostedResult = await downloadAttachment(hosted, ctx);
+
+	assert.equal(hostedResult.isLocal, false);
+	assert.equal(hostedResult.path, hosted.url);
+	assert.deepEqual(vault.paths(), []);
+	assert.equal(failures.length, 1);
+	assert.equal(failures[0].name, 'Attachment: image.gif');
+	assert.match(String(failures[0].reason), /1.*14/);
+
+	const external: NotionAttachment = { type: 'external', url: 'https://example.com/ext.gif', name: 'ext.gif' };
+	const externalCtx = contextOverVault(vault, true);
+	const externalResult = await downloadAttachment(external, externalCtx);
+
+	assert.equal(externalResult.isLocal, false);
+	assert.equal(externalResult.path, external.url);
+	assert.deepEqual(vault.paths(), []);
+	assert.deepEqual((externalCtx as never as { skipped: string[] }).skipped, ['Attachment: ext.gif']);
+});
+
+test('a legitimately 1-byte attachment matching its probed size is saved', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+	const oneByte = [0x61];
+
+	answerRequests(request => {
+		const headers: Record<string, string> = { 'content-type': 'text/plain' };
+		if (request.headers?.Range === 'bytes=0-0') {
+			headers['content-range'] = 'bytes 0-0/1';
+			return {
+				status: 206,
+				headers,
+				arrayBuffer: new Uint8Array(oneByte).buffer,
+			};
+		}
+
+		return {
+			status: 200,
+			headers,
+			arrayBuffer: new Uint8Array(oneByte).buffer,
+		};
+	});
+
+	const attachment: NotionAttachment = { type: 'file', url: 'https://example.com/tiny.txt', name: 'tiny.txt' };
+	const result = await downloadAttachment(attachment, contextOverVault(vault, true));
+
+	assert.equal(result.isLocal, true);
+	assert.deepEqual(vault.paths(), ['Attachments/tiny.txt']);
+	const saved = vault.getAbstractFileByPath('Attachments/tiny.txt');
+	assert.deepEqual(bytesOf(await vault.readBinary(saved as never)), oneByte);
+});

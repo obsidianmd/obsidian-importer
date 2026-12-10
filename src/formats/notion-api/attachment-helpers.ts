@@ -49,7 +49,14 @@ async function requestAttachment(
 		let failure: string;
 
 		try {
-			answer = await requestUrl({ url: attachment.url, method: 'GET', throw: false });
+			// Bypass the HTTP cache so a prior Range: bytes=0-0 size probe does not
+			// serve its cached 1-byte body as a 200 response.
+			answer = await requestUrl({
+				url: attachment.url,
+				method: 'GET',
+				headers: { 'Cache-Control': 'no-cache' },
+				throw: false,
+			});
 			if (lastTry || !worthAnotherTry(answer.status, notionHosted)) return answer;
 
 			failure = `HTTP ${answer.status}`;
@@ -136,11 +143,13 @@ export async function downloadAttachment(
 		ctx.status(i18n.importer.notionApi.statusDownloadingAttachment({ name: filename }));
 
 		const probe = context.rangeProbe ??= { answered: true };
+		let expectedSize: number | undefined;
 
 		if (reuseExistingAttachments && !isDataUrl && probe.answered) {
 			const probed = await probeAttachmentSize(attachment.url, probe);
 
 			if (probed) {
+				expectedSize = probed.size;
 				const probedName = withInferredExtension(filename, probed.contentType, fromPageTitle);
 				const existingFile = attachmentAlreadyImported(
 					vault, await resolveTargetPath(context, probedName), probedName, probed.size
@@ -164,6 +173,21 @@ export async function downloadAttachment(
 					attachment,
 					filename,
 					i18n.importer.notionApi.reasonHttpStatus({ status: response.status }),
+					ctx
+				);
+			}
+
+			if (expectedSize !== undefined && response.arrayBuffer.byteLength < expectedSize) {
+				console.error(
+					`Incomplete attachment download "${filename}": received ${response.arrayBuffer.byteLength} of ${expectedSize} bytes`
+				);
+				return reportUndownloadable(
+					attachment,
+					filename,
+					i18n.importer.notionApi.reasonIncompleteDownload({
+						received: response.arrayBuffer.byteLength,
+						expected: expectedSize,
+					}),
 					ctx
 				);
 			}

@@ -2242,6 +2242,10 @@ translation={{path}} è già nel vault, con la stessa dimensione (importazione i
 original=HTTP {{status}}
 translation=HTTP {{status}}
 
+[importer.notion-api.reason-incomplete-download]
+original=incomplete download ({{received}} of {{expected}} bytes)
+translation=
+
 [importer.notion-api.reason-meeting-notes-pending]
 original=Notion has not finished generating them ({{status}})
 translation=Notion non ha ancora finito di generarli ({{status}})
