@@ -177,7 +177,11 @@ export async function downloadAttachment(
 				);
 			}
 
-			if (expectedSize !== undefined && response.arrayBuffer.byteLength < expectedSize) {
+			if (
+				expectedSize !== undefined
+				&& !hasContentEncoding(response.headers)
+				&& response.arrayBuffer.byteLength < expectedSize
+			) {
 				console.error(
 					`Incomplete attachment download "${filename}": received ${response.arrayBuffer.byteLength} of ${expectedSize} bytes`
 				);
@@ -262,15 +266,34 @@ function isFileExistsError(error: unknown): boolean {
 	return /\bEEXIST\b|\bFile already exists\b/i.test(message);
 }
 
+function hasContentEncoding(headers: Record<string, string>): boolean {
+	for (const [name, value] of Object.entries(headers)) {
+		if (name.toLowerCase() !== 'content-encoding') continue;
+		const encodings = value.split(',').map(part => part.trim().toLowerCase()).filter(Boolean);
+		if (encodings.some(encoding => encoding !== 'identity')) return true;
+	}
+	return false;
+}
+
 async function probeAttachmentSize(url: string, probe: { answered: boolean }): Promise<{ size: number, contentType?: string } | null> {
 	// Presigned S3 URLs may reject HEAD, so request only the first byte.
-	const response = await requestUrl({ url, method: 'GET', headers: { Range: 'bytes=0-0' }, throw: false });
+	// Mark the probe no-store so it never poisons the shared HTTP cache.
+	const response = await requestUrl({
+		url,
+		method: 'GET',
+		headers: { Range: 'bytes=0-0', 'Cache-Control': 'no-cache, no-store' },
+		throw: false,
+	});
 
 	if (response.status !== 206) {
 		// A 200 response ignored the range and downloaded the whole file.
 		probe.answered = false;
 		return null;
 	}
+
+	// Content-Range measures encoded wire bytes, which cannot be compared against
+	// decompressed response bodies or uncompressed files on disk.
+	if (hasContentEncoding(response.headers)) return null;
 
 	const contentRange = response.headers['content-range'] ?? response.headers['Content-Range'];
 	const total = /\/(\d+)\s*$/.exec(contentRange ?? '')?.[1];
