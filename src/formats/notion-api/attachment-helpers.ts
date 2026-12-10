@@ -49,7 +49,14 @@ async function requestAttachment(
 		let failure: string;
 
 		try {
-			answer = await requestUrl({ url: attachment.url, method: 'GET', throw: false });
+			// Bypass the HTTP cache so a prior Range: bytes=0-0 size probe does not
+			// serve its cached 1-byte body as a 200 response.
+			answer = await requestUrl({
+				url: attachment.url,
+				method: 'GET',
+				headers: { 'Cache-Control': 'no-cache' },
+				throw: false,
+			});
 			if (lastTry || !worthAnotherTry(answer.status, notionHosted)) return answer;
 
 			failure = `HTTP ${answer.status}`;
@@ -136,11 +143,13 @@ export async function downloadAttachment(
 		ctx.status(i18n.importer.notionApi.statusDownloadingAttachment({ name: filename }));
 
 		const probe = context.rangeProbe ??= { answered: true };
+		let expectedSize: number | undefined;
 
 		if (reuseExistingAttachments && !isDataUrl && probe.answered) {
 			const probed = await probeAttachmentSize(attachment.url, probe);
 
 			if (probed) {
+				expectedSize = probed.size;
 				const probedName = withInferredExtension(filename, probed.contentType, fromPageTitle);
 				const existingFile = attachmentAlreadyImported(
 					vault, await resolveTargetPath(context, probedName), probedName, probed.size
@@ -164,6 +173,25 @@ export async function downloadAttachment(
 					attachment,
 					filename,
 					i18n.importer.notionApi.reasonHttpStatus({ status: response.status }),
+					ctx
+				);
+			}
+
+			if (
+				expectedSize !== undefined
+				&& !hasContentEncoding(response.headers)
+				&& response.arrayBuffer.byteLength < expectedSize
+			) {
+				console.error(
+					`Incomplete attachment download "${filename}": received ${response.arrayBuffer.byteLength} of ${expectedSize} bytes`
+				);
+				return reportUndownloadable(
+					attachment,
+					filename,
+					i18n.importer.notionApi.reasonIncompleteDownload({
+						received: response.arrayBuffer.byteLength,
+						expected: expectedSize,
+					}),
 					ctx
 				);
 			}
@@ -238,15 +266,34 @@ function isFileExistsError(error: unknown): boolean {
 	return /\bEEXIST\b|\bFile already exists\b/i.test(message);
 }
 
+function hasContentEncoding(headers: Record<string, string>): boolean {
+	for (const [name, value] of Object.entries(headers)) {
+		if (name.toLowerCase() !== 'content-encoding') continue;
+		const encodings = value.split(',').map(part => part.trim().toLowerCase()).filter(Boolean);
+		if (encodings.some(encoding => encoding !== 'identity')) return true;
+	}
+	return false;
+}
+
 async function probeAttachmentSize(url: string, probe: { answered: boolean }): Promise<{ size: number, contentType?: string } | null> {
 	// Presigned S3 URLs may reject HEAD, so request only the first byte.
-	const response = await requestUrl({ url, method: 'GET', headers: { Range: 'bytes=0-0' }, throw: false });
+	// Mark the probe no-store so it never poisons the shared HTTP cache.
+	const response = await requestUrl({
+		url,
+		method: 'GET',
+		headers: { Range: 'bytes=0-0', 'Cache-Control': 'no-cache, no-store' },
+		throw: false,
+	});
 
 	if (response.status !== 206) {
 		// A 200 response ignored the range and downloaded the whole file.
 		probe.answered = false;
 		return null;
 	}
+
+	// Content-Range measures encoded wire bytes, which cannot be compared against
+	// decompressed response bodies or uncompressed files on disk.
+	if (hasContentEncoding(response.headers)) return null;
 
 	const contentRange = response.headers['content-range'] ?? response.headers['Content-Range'];
 	const total = /\/(\d+)\s*$/.exec(contentRange ?? '')?.[1];

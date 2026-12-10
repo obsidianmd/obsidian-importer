@@ -2242,6 +2242,10 @@ translation={{path}} există deja în seif, cu aceeași dimensiune (import incre
 original=HTTP {{status}}
 translation=HTTP {{status}}
 
+[importer.notion-api.reason-incomplete-download]
+original=incomplete download ({{received}} of {{expected}} bytes)
+translation=
+
 [importer.notion-api.reason-meeting-notes-pending]
 original=Notion has not finished generating them ({{status}})
 translation=Notion nu a terminat de generat notele ({{status}})

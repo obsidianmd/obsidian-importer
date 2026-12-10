@@ -124,16 +124,21 @@ test('a malformed data URL fails that attachment and leaves the URL in place', a
 
 function contextOverVault(vault: MemoryVault, reuseExistingAttachments: boolean): BlockConversionContext {
 	const skipped: string[] = [];
+	const skipReasons: unknown[] = [];
 
 	return {
 		ctx: {
 			isCancelled: () => false,
 			shouldStop: async () => false,
 			status: () => {},
-			reportSkipped: (name: string) => skipped.push(name),
+			reportSkipped: (name: string, reason?: unknown) => {
+				skipped.push(name);
+				skipReasons.push(reason);
+			},
 			reportFailed: (name: string, reason?: unknown) => assert.fail(`${name}: ${String(reason)}`),
 		},
 		skipped,
+		skipReasons,
 		currentFolderPath: '',
 		client: {},
 		vault,
@@ -448,4 +453,254 @@ test('HTTP image suffix correction is consistent between download and range-base
 	assert.equal(second.path, first.path);
 	assert.deepEqual(asked, ['range', 'full', 'range']);
 	assert.deepEqual(vault.paths(), ['Attachments/download.gif']);
+});
+
+test('full download sends Cache-Control: no-cache so a prior range probe does not poison it', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+	const fullHeaders: Array<Record<string, string> | undefined> = [];
+	let rangeCached = false;
+
+	answerRequests(request => {
+		const headers: Record<string, string> = { 'content-type': 'image/gif' };
+		if (request.headers?.Range === 'bytes=0-0') {
+			rangeCached = true;
+			headers['content-range'] = `bytes 0-0/${GIF.length}`;
+			return {
+				status: 206,
+				headers,
+				arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer,
+			};
+		}
+
+		fullHeaders.push(request.headers);
+		const cacheControl = request.headers?.['Cache-Control'] ?? request.headers?.['cache-control'] ?? '';
+		const bypassesCache = cacheControl.toLowerCase().includes('no-cache');
+		const body = rangeCached && !bypassesCache ? GIF.slice(0, 1) : GIF;
+
+		return {
+			status: 200,
+			headers,
+			arrayBuffer: new Uint8Array(body).buffer,
+		};
+	});
+
+	const attachment: NotionAttachment = { type: 'file', url: 'https://example.com/image.gif', name: 'image.gif' };
+	const result = await downloadAttachment(attachment, contextOverVault(vault, true));
+
+	assert.equal(result.isLocal, true);
+	assert.equal(fullHeaders.length, 1);
+	assert.equal(fullHeaders[0]?.['Cache-Control'], 'no-cache');
+	const saved = vault.getAbstractFileByPath('Attachments/image.gif');
+	assert.ok(saved, 'the attachment should be written to the vault');
+	assert.deepEqual(bytesOf(await vault.readBinary(saved as never)), GIF);
+});
+
+test('a truncated download smaller than the probed size is rejected instead of written', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+
+	answerRequests(request => {
+		const headers: Record<string, string> = { 'content-type': 'image/gif' };
+		if (request.headers?.Range === 'bytes=0-0') {
+			headers['content-range'] = `bytes 0-0/${GIF.length}`;
+			return {
+				status: 206,
+				headers,
+				arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer,
+			};
+		}
+
+		return {
+			status: 200,
+			headers,
+			arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer,
+		};
+	});
+
+	const hosted: NotionAttachment = { type: 'file', url: 'https://example.com/image.gif', name: 'image.gif' };
+	const failures: Array<{ name: string, reason: unknown }> = [];
+	const ctx = contextOverVault(vault, true);
+	(ctx as unknown as { ctx: { reportFailed: unknown } }).ctx.reportFailed = (name: string, reason?: unknown) => {
+		failures.push({ name, reason });
+	};
+
+	const hostedResult = await downloadAttachment(hosted, ctx);
+
+	assert.equal(hostedResult.isLocal, false);
+	assert.equal(hostedResult.path, hosted.url);
+	assert.deepEqual(vault.paths(), []);
+	assert.equal(failures.length, 1);
+	assert.equal(failures[0].name, 'Attachment: image.gif');
+	assert.match(String(failures[0].reason), /1.*14/);
+
+	const external: NotionAttachment = { type: 'external', url: 'https://example.com/ext.gif', name: 'ext.gif' };
+	const externalCtx = contextOverVault(vault, true);
+	const externalResult = await downloadAttachment(external, externalCtx);
+
+	assert.equal(externalResult.isLocal, false);
+	assert.equal(externalResult.path, external.url);
+	assert.deepEqual(vault.paths(), []);
+	const externalSkipped = externalCtx as never as { skipped: string[], skipReasons: unknown[] };
+	assert.deepEqual(externalSkipped.skipped, ['Attachment: ext.gif']);
+	assert.equal(externalSkipped.skipReasons.length, 1);
+	assert.match(String(externalSkipped.skipReasons[0]), /incomplete download.*1.*14/i);
+});
+
+test('range probe sends Cache-Control: no-cache, no-store alongside Range', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+	await vault.createBinary('Attachments/image.gif', new Uint8Array(GIF).buffer);
+	const probeHeaders: Array<Record<string, string> | undefined> = [];
+
+	answerRequests(request => {
+		probeHeaders.push(request.headers);
+		return {
+			status: 206,
+			headers: {
+				'content-type': 'image/gif',
+				'content-range': `bytes 0-0/${GIF.length}`,
+			},
+			arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer,
+		};
+	});
+
+	const attachment: NotionAttachment = { type: 'file', url: 'https://example.com/image.gif', name: 'image.gif' };
+	const result = await downloadAttachment(attachment, contextOverVault(vault, true));
+
+	assert.equal(result.isLocal, true);
+	assert.equal(probeHeaders.length, 1);
+	assert.equal(probeHeaders[0]?.Range, 'bytes=0-0');
+	assert.equal(probeHeaders[0]?.['Cache-Control'], 'no-cache, no-store');
+});
+
+test('a gzip-encoded response smaller than Content-Range is saved instead of rejected', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+
+	// Case 1: Content-Encoding: gzip on the 206 probe response
+	answerRequests(request => {
+		const headers: Record<string, string> = { 'content-type': 'image/gif' };
+		if (request.headers?.Range === 'bytes=0-0') {
+			headers['content-range'] = 'bytes 0-0/100';
+			headers['content-encoding'] = 'gzip';
+			return {
+				status: 206,
+				headers,
+				arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer,
+			};
+		}
+
+		return {
+			status: 200,
+			headers,
+			arrayBuffer: new Uint8Array(GIF).buffer,
+		};
+	});
+
+	const probeEncodedCtx = contextOverVault(vault, true);
+	const first: NotionAttachment = { type: 'file', url: 'https://example.com/probe-gzip.gif', name: 'probe-gzip.gif' };
+	const firstResult = await downloadAttachment(first, probeEncodedCtx);
+
+	assert.equal(firstResult.isLocal, true);
+	assert.equal(probeEncodedCtx.rangeProbe?.answered, true, 'a compressed 206 probe should not disable future range probes');
+	const savedFirst = vault.getAbstractFileByPath('Attachments/probe-gzip.gif');
+	assert.ok(savedFirst);
+	assert.deepEqual(bytesOf(await vault.readBinary(savedFirst as never)), GIF);
+
+	// Case 2: uncompressed 206 probe, but Content-Encoding: gzip on the 200 full GET
+	answerRequests(request => {
+		const headers: Record<string, string> = { 'content-type': 'image/gif' };
+		if (request.headers?.Range === 'bytes=0-0') {
+			headers['content-range'] = 'bytes 0-0/100';
+			return {
+				status: 206,
+				headers,
+				arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer,
+			};
+		}
+
+		headers['Content-Encoding'] = 'gzip';
+		return {
+			status: 200,
+			headers,
+			arrayBuffer: new Uint8Array(GIF).buffer,
+		};
+	});
+
+	const second: NotionAttachment = { type: 'file', url: 'https://example.com/full-gzip.gif', name: 'full-gzip.gif' };
+	const secondResult = await downloadAttachment(second, contextOverVault(vault, true));
+
+	assert.equal(secondResult.isLocal, true);
+	const savedSecond = vault.getAbstractFileByPath('Attachments/full-gzip.gif');
+	assert.ok(savedSecond);
+	assert.deepEqual(bytesOf(await vault.readBinary(savedSecond as never)), GIF);
+});
+
+test('a corrupt 1-byte attachment in the vault is not reused when importing a larger file', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+	await vault.createBinary('Attachments/image.gif', new Uint8Array(GIF.slice(0, 1)).buffer);
+
+	answerRequests(request => {
+		const headers: Record<string, string> = { 'content-type': 'image/gif' };
+		if (request.headers?.Range === 'bytes=0-0') {
+			headers['content-range'] = `bytes 0-0/${GIF.length}`;
+			return {
+				status: 206,
+				headers,
+				arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer,
+			};
+		}
+
+		return {
+			status: 200,
+			headers,
+			arrayBuffer: new Uint8Array(GIF).buffer,
+		};
+	});
+
+	const attachment: NotionAttachment = { type: 'file', url: 'https://example.com/image.gif', name: 'image.gif' };
+	const ctx = contextOverVault(vault, true);
+	const result = await downloadAttachment(attachment, ctx);
+
+	assert.equal(result.isLocal, true);
+	assert.equal(result.path, 'Attachments/image 1');
+	assert.deepEqual((ctx as never as { skipped: string[] }).skipped, []);
+	assert.deepEqual(vault.paths().sort(), ['Attachments/image 1.gif', 'Attachments/image.gif']);
+	const saved = vault.getAbstractFileByPath('Attachments/image 1.gif');
+	assert.ok(saved);
+	assert.deepEqual(bytesOf(await vault.readBinary(saved as never)), GIF);
+});
+
+test('a legitimately 1-byte attachment matching its probed size is saved', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+	const oneByte = [0x61];
+
+	answerRequests(request => {
+		const headers: Record<string, string> = { 'content-type': 'text/plain' };
+		if (request.headers?.Range === 'bytes=0-0') {
+			headers['content-range'] = 'bytes 0-0/1';
+			return {
+				status: 206,
+				headers,
+				arrayBuffer: new Uint8Array(oneByte).buffer,
+			};
+		}
+
+		return {
+			status: 200,
+			headers,
+			arrayBuffer: new Uint8Array(oneByte).buffer,
+		};
+	});
+
+	const attachment: NotionAttachment = { type: 'file', url: 'https://example.com/tiny.txt', name: 'tiny.txt' };
+	const result = await downloadAttachment(attachment, contextOverVault(vault, true));
+
+	assert.equal(result.isLocal, true);
+	assert.deepEqual(vault.paths(), ['Attachments/tiny.txt']);
+	const saved = vault.getAbstractFileByPath('Attachments/tiny.txt');
+	assert.deepEqual(bytesOf(await vault.readBinary(saved as never)), oneByte);
 });

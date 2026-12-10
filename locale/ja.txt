@@ -2242,6 +2242,10 @@ translation={{path}} は既に保管庫内に同じサイズで存在します�
 original=HTTP {{status}}
 translation=HTTP {{status}}
 
+[importer.notion-api.reason-incomplete-download]
+original=incomplete download ({{received}} of {{expected}} bytes)
+translation=
+
 [importer.notion-api.reason-meeting-notes-pending]
 original=Notion has not finished generating them ({{status}})
 translation=Notion がまだ生成を完了していません（{{status}}）
