@@ -9,6 +9,8 @@ import { readRevisionStore } from '../../src/formats/onenote-file/onestore/revis
 import { mapSection, collectText } from '../../src/formats/onenote-file/semantic/map';
 import type { Element, Section } from '../../src/formats/onenote-file/semantic/content';
 import { OneNoteFormatError } from '../../src/formats/onenote-file/errors';
+import { DEFAULT_READER_OPTIONS } from '../../src/formats/onenote-file/onestore/options';
+import { convertPage, SkipReason } from '../../src/formats/onenote-file/convert';
 
 function section(name: string): Section {
 	const data = new Uint8Array(nodeFs.readFileSync(nodePath.join(__dirname, 'fixtures', name)));
@@ -86,4 +88,42 @@ test('the FSSHTTP packaging is refused by name rather than misread', () => {
 			(error: unknown) => error instanceof OneNoteFormatError && error.code === 'ONENOTE_NOT_REVISION_STORE',
 			`${name} should be reported as a packaging this reader does not handle`);
 	}
+});
+
+test('a password-protected section is reported as such, not as malformed', () => {
+	const data = new Uint8Array(nodeFs.readFileSync(nodePath.join(__dirname, 'fixtures', 'testOneNote2016.one')));
+	const { header } = readRevisionStore(data);
+	const encrypted = {
+		id: { identifier: '00000000-0000-0000-0000-00000000000a', value: 1, encodedLength: 0 },
+		objectSpaceId: { identifier: '00000000-0000-0000-0000-00000000000b', value: 1, encodedLength: 0 },
+		role: 1,
+		isEncrypted: true,
+		rootObjects: [],
+		roleAssociations: [{ role: 1, order: 0 }],
+	};
+
+	assert.throws(
+		() => mapSection({ header, graph: { revisions: [encrypted], objects: [], fileDataObjects: [] } }),
+		(error: unknown) => error instanceof OneNoteFormatError
+			&& error.code === 'ONENOTE_SECTION_ENCRYPTED'
+			&& error.kind === 'password-protected');
+});
+
+test('an attachment past the asset limits is left out and reported, and the rest of the section reads', async () => {
+	const data = new Uint8Array(nodeFs.readFileSync(nodePath.join(__dirname, 'fixtures', 'testOneNoteEmbeddedWordDoc.one')));
+	const parsed = mapSection(readRevisionStore(data, { ...DEFAULT_READER_OPTIONS, maxAssetBytes: 16 }));
+	const [page] = parsed.pages;
+	const file = everyElement(page).find(element => element.kind === 'embedded-file');
+
+	assert.ok(file?.kind === 'embedded-file');
+	assert.equal(file.tooLarge, true);
+	assert.equal(file.data?.length ?? 0, 0);
+
+	const skipped: [string, SkipReason][] = [];
+	const converted = await convertPage(page, {
+		saveAttachment: async () => assert.fail('an attachment left out should never be saved'),
+		onSkipped: (name, reason) => skipped.push([name, reason]),
+	});
+	assert.deepEqual(skipped, [['Dude this is a super cool embedded doc.docx', 'too-large']]);
+	assert.equal(converted.markdown, '');
 });

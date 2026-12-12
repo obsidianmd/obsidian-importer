@@ -57,6 +57,8 @@ export interface Image {
 	fileName?: string;
 	extension?: string;
 	data?: Uint8Array;
+	/** The bytes were left out for exceeding the asset limits. */
+	tooLarge?: boolean;
 }
 
 export interface EmbeddedFile {
@@ -65,6 +67,8 @@ export interface EmbeddedFile {
 	sourcePath?: string;
 	extension?: string;
 	data?: Uint8Array;
+	/** The bytes were left out for exceeding the asset limits. */
+	tooLarge?: boolean;
 }
 
 export interface InkStroke {

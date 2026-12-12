@@ -21,6 +21,7 @@ interface SectionNode extends ViewableNode<SectionNode> {
 const REASONS: Record<OneNoteErrorKind, () => string> = {
 	unsupported: () => i18n.importer.onenoteFile.reasonUnsupported(),
 	protected: () => i18n.importer.onenoteFile.reasonRightsProtected(),
+	'password-protected': () => i18n.importer.onenoteFile.reasonPasswordProtected(),
 	malformed: () => i18n.importer.onenoteFile.reasonMalformed(),
 	limit: () => i18n.importer.onenoteFile.reasonTooLarge(),
 };
@@ -321,7 +322,9 @@ export class OneNoteFileImporter extends FormatImporter {
 				noteName: title,
 				isCancelled: () => ctx.isCancelled(),
 				resolveInternalLink: pageTitle => sanitizeFileName(pageTitle),
-				onSkipped: name => ctx.reportSkipped(name, i18n.importer.onenoteFile.reasonNoAttachmentData()),
+				onSkipped: (name, reason) => ctx.reportSkipped(name, reason === 'too-large'
+					? i18n.importer.onenoteFile.reasonAttachmentTooLarge()
+					: i18n.importer.onenoteFile.reasonNoAttachmentData()),
 				saveAttachment: (bytes, suggested) => this.saveAttachment(ctx, bytes, suggested, notePath),
 			});
 
@@ -391,7 +394,7 @@ function describeFailure(error: unknown): string {
 }
 
 function report(ctx: ImportContext, name: string, error: unknown): void {
-	const expected = error instanceof OneNoteFormatError && (error.kind === 'protected' || error.kind === 'unsupported');
+	const expected = error instanceof OneNoteFormatError && (error.kind === 'protected' || error.kind === 'password-protected' || error.kind === 'unsupported');
 
 	if (expected) ctx.reportSkipped(name, describeFailure(error));
 	else ctx.reportFailed(name, describeFailure(error));

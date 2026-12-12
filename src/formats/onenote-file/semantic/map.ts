@@ -55,6 +55,9 @@ export function mapSection(store: RevisionStore, options: ReaderOptions = DEFAUL
 	const sectionSpace = materializer.findCurrentSpaceByRootJcid(Jcid.sectionNode);
 
 	if (!sectionSpace) {
+		if (store.graph.revisions.some(revision => revision.isEncrypted)) {
+			throw new OneNoteFormatError('ONENOTE_SECTION_ENCRYPTED', 'The section is password-protected and its contents are encrypted.');
+		}
 		throw new OneNoteFormatError('ONENOTE_SECTION_OBJECT_SPACE', 'No current section object space could be materialized.');
 	}
 
@@ -555,11 +558,26 @@ function buildImage({ space, materializer }: MapContext, item: RevisionStoreObje
 
 		image.extension = readString(container, Property.fileDataExtension) ?? container.fileExtension;
 		image.data = materializer.resolveFileData(container);
+		if (materializer.isTooLarge(container)) image.tooLarge = true;
+		break;
+	}
+
+	// A metafile or a printout (XPS) is no picture Obsidian can show; OneNote keeps a PNG of it.
+	if (!image.extension || !UNSHOWABLE_PICTURE.test(image.extension)) return image;
+	for (const containerId of readReferences(item, Property.pictureRendering)) {
+		const container = space.getObject(containerId);
+		const data = container && materializer.resolveFileData(container);
+		if (!data || data.length === 0) continue;
+
+		image.extension = readString(container, Property.fileDataExtension) ?? container.fileExtension;
+		image.data = data;
 		break;
 	}
 
 	return image;
 }
+
+const UNSHOWABLE_PICTURE = /^\.?(?:emf|wmf|xps|oxps)\0*$/i;
 
 function buildEmbeddedFile({ space, materializer }: MapContext, item: RevisionStoreObject): EmbeddedFile {
 	const embedded: EmbeddedFile = {
@@ -574,6 +592,7 @@ function buildEmbeddedFile({ space, materializer }: MapContext, item: RevisionSt
 
 		embedded.extension = readString(container, Property.fileDataExtension) ?? container.fileExtension;
 		embedded.data = materializer.resolveFileData(container);
+		if (materializer.isTooLarge(container)) embedded.tooLarge = true;
 		break;
 	}
 
