@@ -2,7 +2,7 @@
  * Ported from OfficeIMO's OneNoteSemanticMapper (MIT). */
 
 import { OneNoteFormatError } from '../errors';
-import { readUInt32 } from '../onestore/binary';
+import { readGuid, readUInt32 } from '../onestore/binary';
 import { ExtendedGuid } from '../onestore/file-header';
 import { RevisionStoreObject, keyOf } from '../onestore/objects';
 import { PropertySet } from '../onestore/property-set';
@@ -74,6 +74,7 @@ export function mapSection(store: RevisionStore, options: ReaderOptions = DEFAUL
 		throw new OneNoteFormatError('ONENOTE_SECTION_ROOT', 'The current root object space does not resolve to a section node.');
 	}
 
+	const linkIds = collectLinkIds(store);
 	const visitedPages = new Set<string>();
 	for (const pageSeriesId of readReferences(sectionRoot, Property.elementChildNodes)) {
 		const pageSeries = sectionSpace.getObject(pageSeriesId);
@@ -81,11 +82,39 @@ export function mapSection(store: RevisionStore, options: ReaderOptions = DEFAUL
 
 		for (const objectSpaceId of readReferences(pageSeries, Property.childGraphSpaceElementNodes)) {
 			const page = mapPage(materializer, objectSpaceId, options, visitedPages);
-			if (page) section.pages.push(page);
+			if (!page) continue;
+			const ids = linkIds.get(page.id);
+			if (ids) page.linkIds = [...ids];
+			section.pages.push(page);
 		}
 	}
 
 	return section;
+}
+
+/**
+ * The ids OneNote links name each page space by. A link keeps the id the page had
+ * when it was made, and moving or copying a section gives its pages new ones, so
+ * the earlier ids, still in the page's older revisions, are collected as well.
+ */
+function collectLinkIds(store: RevisionStore): Map<string, Set<string>> {
+	const spaceOf = new Map<string, string>();
+	for (const revision of store.graph.revisions) {
+		if (revision.objectSpaceId) spaceOf.set(keyOf(revision.id), keyOf(revision.objectSpaceId));
+	}
+
+	const ids = new Map<string, Set<string>>();
+	for (const object of store.graph.objects) {
+		if (object.jcid !== Jcid.pageMetadata || !object.revisionId) continue;
+		const data = readData(object, Property.notebookManagementEntityGuid);
+		const space = spaceOf.get(keyOf(object.revisionId));
+		if (!data || data.length !== 16 || !space) continue;
+
+		const set = ids.get(space) ?? new Set<string>();
+		set.add(readGuid(data, 0).toLowerCase());
+		ids.set(space, set);
+	}
+	return ids;
 }
 
 function mapPage(
@@ -125,8 +154,7 @@ function mapPage(
 		lastModifiedUtc: readFileTime(revisionMetadata, Property.lastModifiedTimestamp) ?? readTime32(pageNode, Property.lastModifiedTime),
 		isConflictPage: readBoolean(metadata, Property.isConflictPage) ?? metadata?.jcid === Jcid.conflictPageMetadata,
 		isDeleted: readData(metadata, Property.isDeletedGraphSpaceContent) !== undefined,
-		outlines: [],
-		directContent: [],
+		blocks: [],
 	};
 
 	const context: MapContext = {
@@ -136,11 +164,14 @@ function mapPage(
 		recognition: collectRecognition(space, pageNode),
 	};
 
+	const placed: PlacedBlock[] = [];
 	for (const childId of readReferences(pageNode, Property.elementChildNodes)) {
 		const element = buildElement(context, childId, 0, new Set());
-		if (element?.kind === 'outline') page.outlines.push(element);
-		else if (element) page.directContent.push(element);
+		if (!element) continue;
+		const node = space.getObject(childId);
+		placed.push({ element, left: readOffset(node, Property.offsetFromParentHoriz), top: readOffset(node, Property.offsetFromParentVert) });
 	}
+	page.blocks = inReadingOrder(placed);
 
 	if (page.title.trim() === '') {
 		for (const titleId of readReferences(pageNode, Property.structureElementChildNodes)) {
@@ -157,6 +188,47 @@ function mapPage(
 	}
 
 	return page;
+}
+
+export interface PlacedBlock {
+	element: Element;
+	left?: number;
+	top?: number;
+}
+
+/**
+ * Blocks whose top edges are closer than this, in half-inches, sit side by side:
+ * two outlines meant as columns rarely start at exactly the same height. It is
+ * the 40 pixels the web importer allows.
+ */
+const SAME_ROW_HALF_INCHES = 40 / 48;
+
+/**
+ * OneNote keeps a page's blocks in the order they were made, not where they are:
+ * notes typed at the top after an email was pasted below them come second. They
+ * are sorted top to bottom, and blocks in one row left to right, as the web
+ * importer does. Blocks without a place keep theirs, ahead of the placed ones.
+ */
+export function inReadingOrder(blocks: PlacedBlock[]): Element[] {
+	const unplaced = blocks.filter(block => block.top === undefined);
+	const placed = blocks.filter(block => block.top !== undefined);
+
+	const rows: PlacedBlock[][] = [];
+	for (const block of [...placed].sort((a, b) => a.top! - b.top! || (a.left ?? 0) - (b.left ?? 0))) {
+		const row = rows.at(-1);
+		if (row && block.top! - row[0].top! < SAME_ROW_HALF_INCHES) row.push(block);
+		else rows.push([block]);
+	}
+	const ordered = rows.flatMap(row => row.sort((a, b) => (a.left ?? 0) - (b.left ?? 0)));
+	return [...unplaced, ...ordered].map(block => block.element);
+}
+
+/** Offsets are stored as a float in a four-byte property. */
+function readOffset(item: RevisionStoreObject | undefined, propertyId: number): number | undefined {
+	const data = findProperty(item?.propertySet, propertyId)?.data;
+	if (!data || data.length !== 4) return undefined;
+	const value = new DataView(data.buffer, data.byteOffset, 4).getFloat32(0, true);
+	return Number.isFinite(value) ? value : undefined;
 }
 
 interface MapContext {
@@ -255,6 +327,22 @@ function buildOutlineElement(
 	return { kind: 'paragraph', runs: [], children, list };
 }
 
+/**
+ * Word's AutoCorrect turns "-->", "<--", ":)" and ":(" into Wingdings glyphs,
+ * which OneNote keeps as private-use characters (U+F000 + the glyph's code). They
+ * show as boxes in any other font, so they become the characters they show.
+ */
+const AUTOCORRECT_SYMBOLS: Record<string, string> = {
+	'\uF04A': '☺',
+	'\uF04C': '☹',
+	'\uF0DF': '←',
+	'\uF0E0': '→',
+};
+
+export function replaceAutoCorrectSymbols(text: string): string {
+	return text.replace(/[\uF04A\uF04C\uF0DF\uF0E0]/g, symbol => AUTOCORRECT_SYMBOLS[symbol]);
+}
+
 function buildParagraph(space: MaterializedObjectSpace, item: RevisionStoreObject): Paragraph {
 	const text = readString(item, Property.richEditTextUnicode) ?? readSingleByteString(item, Property.textExtendedAscii) ?? '';
 	const boundaries = readUInt32Array(item, Property.textRunIndex);
@@ -268,7 +356,7 @@ function buildParagraph(space: MaterializedObjectSpace, item: RevisionStoreObjec
 		let end = index < boundaries.length ? Math.min(text.length, boundaries[index]) : text.length;
 		if (end < start) end = start;
 
-		const run: TextRun = { text: text.slice(start, end) };
+		const run: TextRun = { text: replaceAutoCorrectSymbols(text.slice(start, end)) };
 		if (index < styles.length) applyTextStyle(run, space.getObject(styles[index]));
 		runs.push(run);
 		start = end;
@@ -288,25 +376,59 @@ function buildParagraph(space: MaterializedObjectSpace, item: RevisionStoreObjec
 	return paragraph;
 }
 
-/** Finds Word HYPERLINK fields embedded in text. */
-const HYPERLINK_FIELD = /﷟\s*HYPERLINK\s+"([^"]*)"\s*/;
+/**
+ * A Word HYPERLINK field pasted into OneNote: the field code, usually after a
+ * U+FDDF marker, then the text it links. The code can run over several runs
+ * when part of the address is formatted differently.
+ */
+const HYPERLINK_FIELD = /(?:\uFDDF\s*)?HYPERLINK\s+"([^"]*)"/g;
 
-function liftHyperlinkFields(runs: TextRun[]): void {
+/** Removes HYPERLINK field codes and links the text that follows each one. */
+export function liftHyperlinkFields(runs: TextRun[]): void {
+	const text = runs.map(run => run.text).join('');
+	if (!text.includes('HYPERLINK')) return;
+
+	// The code ends with the spaces after its address, but only those in the same
+	// run: a space that starts the next run belongs to the text around the link.
+	const runEnds: number[] = [];
+	for (const run of runs) runEnds.push((runEnds.at(-1) ?? 0) + run.text.length);
+	const fields = [...text.matchAll(HYPERLINK_FIELD)].map(match => {
+		let end = match.index + match[0].length;
+		const runEnd = runEnds.find(at => at >= end) ?? text.length;
+		while (end < runEnd && /\s/.test(text[end])) end++;
+		return { start: match.index, end, url: match[1] };
+	});
+	if (fields.length === 0) return;
+
+	// Split the runs at every field boundary, keep what lies outside the codes, and
+	// link the first piece of text after each code, as Word shows it.
+	const lifted: TextRun[] = [];
+	let offset = 0;
 	let pending: string | undefined;
-
 	for (const run of runs) {
-		const field = run.text.match(HYPERLINK_FIELD);
+		const runStart = offset;
+		offset += run.text.length;
 
-		if (field) {
-			run.text = run.text.replace(HYPERLINK_FIELD, '');
-			pending = field[1];
+		const cuts = [runStart, ...fields.flatMap(field => [field.start, field.end]).filter(at => at > runStart && at < offset), offset];
+		for (let index = 0; index + 1 < cuts.length; index++) {
+			const [from, to] = [cuts[index], cuts[index + 1]];
+			const field = fields.find(candidate => candidate.start <= from && to <= candidate.end);
+			if (field) {
+				if (to === field.end) pending = field.url;
+				continue;
+			}
+			if (from === to) continue;
+
+			const piece: TextRun = { ...run, text: run.text.slice(from - runStart, to - runStart) };
+			if (pending !== undefined) {
+				piece.hyperlinkUrl ??= pending;
+				pending = undefined;
+			}
+			lifted.push(piece);
 		}
-
-		if (pending === undefined || run.text === '') continue;
-
-		run.hyperlinkUrl ??= pending;
-		pending = undefined;
 	}
+
+	runs.splice(0, runs.length, ...lifted);
 }
 
 function applyTextStyle(run: TextRun, style: RevisionStoreObject | undefined): void {
@@ -315,6 +437,8 @@ function applyTextStyle(run: TextRun, style: RevisionStoreObject | undefined): v
 	if (readBoolean(style, Property.mathFormatting)) run.math = true;
 	const highlight = highlightColor(readUInt32Property(style, Property.highlight));
 	if (highlight) run.highlight = highlight;
+	const color = fontColor(readUInt32Property(style, Property.fontColor));
+	if (color) run.color = color;
 	if (readBoolean(style, Property.bold)) run.bold = true;
 	if (readBoolean(style, Property.italic)) run.italic = true;
 	if (readBoolean(style, Property.underline)) run.underline = true;
@@ -332,6 +456,14 @@ function applyTextStyle(run: TextRun, style: RevisionStoreObject | undefined): v
 function highlightColor(color: number | undefined): string | undefined {
 	if (color === undefined || (color & 0xff000000) !== 0) return undefined;
 	if ((color & 0xffffff) === 0xffffff) return undefined;
+
+	const channel = (shift: number) => ((color >> shift) & 0xff).toString(16).padStart(2, '0');
+	return `#${channel(0)}${channel(8)}${channel(16)}`;
+}
+
+/** OneNote stores colors as 0x00BBGGRR; a set high byte is the automatic colour. */
+function fontColor(color: number | undefined): string | undefined {
+	if (color === undefined || (color & 0xff000000) !== 0) return undefined;
 
 	const channel = (shift: number) => ((color >> shift) & 0xff).toString(16).padStart(2, '0');
 	return `#${channel(0)}${channel(8)}${channel(16)}`;
@@ -394,7 +526,6 @@ function buildListInfo(space: MaterializedObjectSpace, item: RevisionStoreObject
 	const marker = format.indexOf('�');
 
 	return {
-		level: Math.max(0, (readUInt32Property(item, Property.outlineElementChildLevel) ?? 1) - 1),
 		ordered: marker >= 0,
 		format: format === '' ? undefined : format,
 	};
@@ -550,6 +681,7 @@ function buildImage({ space, materializer }: MapContext, item: RevisionStoreObje
 	const image: Image = {
 		kind: 'image',
 		fileName: readString(item, Property.imageFilename),
+		tags: buildTags(space, item),
 	};
 
 	for (const containerId of readReferences(item, Property.pictureContainer)) {
@@ -584,6 +716,7 @@ function buildEmbeddedFile({ space, materializer }: MapContext, item: RevisionSt
 		kind: 'embedded-file',
 		fileName: readString(item, Property.embeddedFileName),
 		sourcePath: readString(item, Property.sourceFilePath),
+		tags: buildTags(space, item),
 	};
 
 	for (const containerId of readReferences(item, Property.embeddedFileContainer)) {

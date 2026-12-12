@@ -1,7 +1,7 @@
 import { SvgStroke, strokesToSvg } from '../onenote/ink-svg';
 import { escapeInline, escapeLineStart } from '../../markdown';
 import { extensionFromName } from '../../util';
-import { Element, Image, Ink, ListInfo, Page, Paragraph, Table, Tag, TextRun } from './semantic/content';
+import { Element, EmbeddedFile, Image, Ink, ListInfo, Outline, Page, Paragraph, Table, Tag, TextRun } from './semantic/content';
 
 /** Converts half-inch ink units to CSS pixels at 96 DPI. */
 const PIXELS_PER_INK_UNIT = 48;
@@ -17,8 +17,8 @@ export type SkipReason = 'no-data' | 'too-large';
 export interface OneNoteConversionOptions {
 	/** Writes one asset and answers with the link target, or null to leave it out. */
 	saveAttachment: (data: Uint8Array, suggestedName: string) => Promise<ResolvedAttachment | null>;
-	/** Turns an internal OneNote page title into the note name written by the importer. */
-	resolveInternalLink?: (pageTitle: string) => string;
+	/** Names the note a OneNote page link points to, by the page id the link carries or else its title. */
+	resolveInternalLink?: (pageTitle: string, pageId?: string) => string;
 	onSkipped?: (name: string, reason: SkipReason) => void;
 	/**
 	 * What the note is called, for the attachments named after it. A page title
@@ -58,8 +58,8 @@ function toLatex(text: string): string {
 	return scripted.normalize('NFKC').replace(INVISIBLE_MATH, '').trim();
 }
 
-/** Extracts `Page title` from `onenote:...#Page%20title&section-id=...`. */
-function internalPageTitle(url: string): string | undefined {
+/** Extracts `Page title` and the page id from `onenote:...#Page%20title&section-id=...&page-id={...}`. */
+function internalPageLink(url: string): { title: string, pageId?: string } | undefined {
 	if (!url.toLowerCase().startsWith('onenote:')) return undefined;
 
 	const hash = url.indexOf('#');
@@ -70,11 +70,12 @@ function internalPageTitle(url: string): string | undefined {
 	const encoded = tail.slice(0, separator < 0 ? tail.length : separator);
 	if (encoded === '') return undefined;
 
+	const pageId = /[&?]page-id=\{?([0-9a-f-]{36})\}?/i.exec(tail)?.[1].toLowerCase();
 	try {
-		return decodeURIComponent(encoded);
+		return { title: decodeURIComponent(encoded), pageId };
 	}
 	catch {
-		return encoded;
+		return { title: encoded, pageId };
 	}
 }
 
@@ -99,13 +100,15 @@ function renderRun(run: TextRun, options: OneNoteConversionOptions): string {
 		if (run.superscript) core = `<sup>${core}</sup>`;
 		if (run.subscript) core = `<sub>${core}</sub>`;
 		if (run.underline) core = `<u>${core}</u>`;
+		// Markdown has no font colour; the web importer writes the same inline HTML.
+		if (run.color && !isNeutralColor(run.color)) core = `<span style="color:${run.color}">${core}</span>`;
 		if (run.bold) core = `**${core}**`;
 		if (run.italic) core = `*${core}*`;
 		if (run.strikethrough) core = `~~${core}~~`;
 		if (run.hyperlinkUrl) {
-			const pageTitle = internalPageTitle(run.hyperlinkUrl);
-			const target = pageTitle
-				? options.resolveInternalLink?.(pageTitle) ?? pageTitle
+			const page = internalPageLink(run.hyperlinkUrl);
+			const target = page
+				? options.resolveInternalLink?.(page.title, page.pageId) ?? page.title
 				: run.hyperlinkUrl;
 			core = `[${core}](${encodeURI(target)})`;
 		}
@@ -114,8 +117,64 @@ function renderRun(run: TextRun, options: OneNoteConversionOptions): string {
 	return leading + core + trailing;
 }
 
+/** Black, white and greys are the text's own colour rather than a chosen one, as in the web importer. */
+function isNeutralColor(color: string): boolean {
+	const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+	if (!match) return true;
+	const [red, green, blue] = match.slice(1).map(part => parseInt(part, 16));
+	return Math.max(red, green, blue) - Math.min(red, green, blue) < 30;
+}
+
 function renderRuns(runs: TextRun[], options: OneNoteConversionOptions): string {
-	return runs.map(run => renderRun(run, options)).join('').replace(/\r\n?/g, '\n').trim();
+	return mergeAlikeRuns(highlightWholeWords(runs)).map(run => renderRun(run, options)).join('').replace(/\r\n?/g, '\n').trim();
+}
+
+/**
+ * A highlight that starts or ends inside a word (`J==ane==`) was meant for the
+ * word: it is widened to the whole word when the neighbour differs in nothing else.
+ */
+function highlightWholeWords(runs: TextRun[]): TextRun[] {
+	const result = runs.map(run => ({ ...run }));
+	for (let index = 0; index < result.length; index++) {
+		const run = result[index];
+		if (!run.highlight) continue;
+
+		const before = result[index - 1];
+		if (before && !before.highlight && looksAlike({ ...before, highlight: run.highlight }, run) && /^[\p{L}\p{N}]/u.test(run.text)) {
+			const fragment = /[\p{L}\p{N}]+$/u.exec(before.text)?.[0] ?? '';
+			before.text = before.text.slice(0, before.text.length - fragment.length);
+			run.text = fragment + run.text;
+		}
+
+		const after = result[index + 1];
+		if (after && !after.highlight && looksAlike({ ...after, highlight: run.highlight }, run) && /[\p{L}\p{N}]$/u.test(run.text)) {
+			const fragment = /^[\p{L}\p{N}]+/u.exec(after.text)?.[0] ?? '';
+			after.text = after.text.slice(fragment.length);
+			run.text += fragment;
+		}
+	}
+	return result.filter(run => run.text !== '');
+}
+
+/**
+ * OneNote splits text into runs for reasons that do not show, such as language or
+ * spell checking. Neighbours that look the same are joined, so their formatting
+ * wraps the whole stretch instead of each word.
+ */
+function mergeAlikeRuns(runs: TextRun[]): TextRun[] {
+	const merged: TextRun[] = [];
+	for (const run of runs) {
+		const previous = merged.at(-1);
+		if (previous && looksAlike(previous, run)) merged[merged.length - 1] = { ...previous, text: previous.text + run.text };
+		else merged.push(run);
+	}
+	return merged;
+}
+
+function looksAlike(left: TextRun, right: TextRun): boolean {
+	const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+	keys.delete('text');
+	return [...keys].every(key => (left[key as keyof TextRun] || undefined) === (right[key as keyof TextRun] || undefined));
 }
 
 const HIGHLIGHT_MARKERS: { marker: string, inks: number[][] }[] = [
@@ -154,16 +213,27 @@ function headingPrefix(styleId: string | undefined): string {
 	return level ? '#'.repeat(Number(level[1])) + ' ' : '';
 }
 
+/**
+ * One level of list nesting: four spaces, as the web importer writes it. A list
+ * item's own items and its other content sit one level deeper than the item.
+ */
+const INDENT = '    ';
+
 function listPrefix(list: ListInfo | undefined): string {
 	if (!list) return '';
-	return '\t'.repeat(list.level) + (list.ordered ? '1. ' : '- ');
+	return list.ordered ? '1. ' : '- ';
 }
 
-function taskPrefix(tags: Tag[] | undefined, list: ListInfo | undefined): string | undefined {
+function taskPrefix(tags: Tag[] | undefined): string | undefined {
 	const task = tags?.find(tag => tag.checkable);
 	if (!task) return undefined;
 
-	return '\t'.repeat(list?.level ?? 0) + (task.completed ? '- [x] ' : '- [ ] ');
+	return task.completed ? '- [x] ' : '- [ ] ';
+}
+
+/** Whether a paragraph is written as a list item: it has a bullet, a number or a to-do box. */
+function isListItem(paragraph: Paragraph): boolean {
+	return paragraph.list !== undefined || paragraph.tags?.some(tag => tag.checkable) === true;
 }
 
 // NoteTagShape values that represent admonitions. Labels are localized.
@@ -191,10 +261,25 @@ function calloutFor(tags: Tag[] | undefined): Callout | undefined {
 	return undefined;
 }
 
+/**
+ * The tags a paragraph shows no other way, as Obsidian tags named after their
+ * label: a tag on a task or a list item, or one that only categorises. A task's
+ * own check box is already its checkbox.
+ */
+function tagSuffix(tags: Tag[] | undefined): string {
+	const names = (tags ?? [])
+		.filter(tag => !tag.checkable && tag.label)
+		.map(tag => tag.label!.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_/-]/gu, ''))
+		.filter(name => /\p{L}/u.test(name));
+	return [...new Set(names)].map(name => ` #${name}`).join('');
+}
+
 interface Block {
 	text: string;
 	listItem: boolean;
 	callout?: string;
+	/** Set on a paragraph inside a list item that is not an item itself: its indent. */
+	continuation?: string;
 }
 
 function containsTable(elements: Element[]): boolean {
@@ -211,6 +296,12 @@ function withExtension(base: string, extension: string | undefined): string {
 
 class PageWriter {
 	private readonly blocks: Block[] = [];
+	/**
+	 * The paragraph the next line of plain text joins, a line break apart: OneNote
+	 * shows the paragraphs of one container without space between them. An empty
+	 * paragraph, a new container or any other block ends it.
+	 */
+	private openParagraph: Block | undefined;
 	private readonly inkStrokes: SvgStroke[] = [];
 	private readonly recognizedText: string[] = [];
 	readonly attachments: ResolvedAttachment[] = [];
@@ -234,6 +325,32 @@ class PageWriter {
 		this.blocks.push({ text, listItem });
 	}
 
+	/** A line of plain text at the top level, joined to the open paragraph if there is one. */
+	private pushLine(text: string): void {
+		const previous = this.blocks[this.blocks.length - 1];
+		if (previous && previous === this.openParagraph) {
+			previous.text += `  \n${text}`;
+			return;
+		}
+		this.push(text);
+		this.openParagraph = this.blocks[this.blocks.length - 1];
+	}
+
+	/**
+	 * Writes content that belongs to a list item without being an item: indented under
+	 * it, after a blank line, as the web importer does. Paragraphs in a row stay one
+	 * block, a line break apart.
+	 */
+	private pushInItem(text: string, indent: string): void {
+		const indented = text.split('\n').map(line => line === '' ? line : indent + line).join('\n');
+		const previous = this.blocks[this.blocks.length - 1];
+		if (previous?.continuation === indent && !text.includes('\n')) {
+			previous.text += `  \n${indented}`;
+			return;
+		}
+		this.blocks.push({ text: indented, listItem: false, continuation: indent });
+	}
+
 	private pushCallout(callout: Callout, body: string): void {
 		const quoted = body.split('\n').map(line => `> ${line}`).join('\n');
 		const previous = this.blocks[this.blocks.length - 1];
@@ -247,30 +364,29 @@ class PageWriter {
 		this.blocks.push({ text: `${opening}\n${quoted}`, listItem: false, callout: opening });
 	}
 
-	async writeElements(elements: Element[]): Promise<void> {
+	/** `depth` counts the list items the elements sit in. */
+	async writeElements(elements: Element[], depth = 0): Promise<void> {
 		for (const element of elements) {
 			if (this.options.isCancelled?.()) return;
-			await this.writeElement(element);
+			await this.writeElement(element, depth);
 		}
 	}
 
-	private async writeElement(element: Element): Promise<void> {
+	private async writeElement(element: Element, depth: number): Promise<void> {
 		switch (element.kind) {
 			case 'outline':
-				await this.writeElements(element.children);
+				await this.writeOutline(element, depth);
 				break;
 			case 'paragraph':
-				await this.writeParagraph(element);
+				await this.writeParagraph(element, depth);
 				break;
 			case 'table':
-				await this.writeTable(element);
+				await this.writeTable(element, depth);
 				break;
 			case 'image':
-				await this.writeAsset(element.data, this.imageName(element), '', true, element.tooLarge);
-				break;
 			case 'embedded-file': {
-				const name = withExtension(element.fileName ?? 'attachment', element.extension);
-				await this.writeAsset(element.data, name, name, false, element.tooLarge);
+				const link = await this.renderElementAsset(element);
+				if (link) this.pushTagged(link, element.tags, depth);
 				break;
 			}
 			case 'ink':
@@ -279,32 +395,86 @@ class PageWriter {
 		}
 	}
 
-	private async writeParagraph(paragraph: Paragraph): Promise<void> {
-		const text = renderRuns(paragraph.runs, this.options);
-
-		if (text !== '') {
-			const task = taskPrefix(paragraph.tags, paragraph.list);
-			const prefix = task ?? listPrefix(paragraph.list) ?? '';
-			const indent = '\t'.repeat(paragraph.list?.level ?? 0);
-
-			const escaped = text.split('\n').map(escapeLineStart);
-			const body = (prefix || headingPrefix(paragraph.styleId)) + escaped.join('  \n' + indent);
-			const callout = calloutFor(paragraph.tags);
-
-			if (callout && !paragraph.list && !task) this.pushCallout(callout, body);
-			else this.push(body, task !== undefined || paragraph.list !== undefined);
-		}
-
-		await this.writeElements(paragraph.children);
+	private async renderElementAsset(element: Image | EmbeddedFile): Promise<string | undefined> {
+		if (element.kind === 'image') return this.renderAsset(element.data, this.imageName(element), '', true, element.tooLarge);
+		const name = withExtension(element.fileName ?? 'attachment', element.extension);
+		return this.renderAsset(element.data, name, name, false, element.tooLarge);
 	}
 
-	private async writeTable(table: Table): Promise<void> {
+	/** A picture or file can carry a tag of its own, a to-do most often: it becomes the task's text. */
+	private pushTagged(link: string, tags: Tag[] | undefined, depth: number): void {
+		const task = taskPrefix(tags);
+		const indent = INDENT.repeat(depth);
+		if (task !== undefined) this.push(indent + task + link + tagSuffix(tags), true);
+		else if (depth > 0) this.pushInItem(link + tagSuffix(tags), indent);
+		else this.push(link + tagSuffix(tags));
+	}
+
+	/**
+	 * An outline element whose content is a picture, file or table rather than text.
+	 * With a bullet it is a list item of its own; what is nested under it goes deeper.
+	 */
+	private async writeOutline(outline: Outline, depth: number): Promise<void> {
+		const [first, ...rest] = outline.children;
+		if (!outline.list || !first) {
+			if (depth === 0) this.openParagraph = undefined;
+			await this.writeElements(outline.children, depth);
+			if (depth === 0) this.openParagraph = undefined;
+			return;
+		}
+
+		if (first.kind === 'image' || first.kind === 'embedded-file') {
+			const link = await this.renderElementAsset(first);
+			if (link) this.push(INDENT.repeat(depth) + (taskPrefix(first.tags) ?? listPrefix(outline.list)) + link + tagSuffix(first.tags), true);
+		}
+		else {
+			await this.writeElement(first, depth);
+		}
+		await this.writeElements(rest, depth + 1);
+	}
+
+	private async writeParagraph(paragraph: Paragraph, depth: number): Promise<void> {
+		const text = renderRuns(paragraph.runs, this.options);
+		const item = isListItem(paragraph);
+		const indent = INDENT.repeat(depth);
+
+		if (text !== '') {
+			const escaped = text.split('\n').map(escapeLineStart);
+			const callout = calloutFor(paragraph.tags);
+
+			if (item) {
+				const prefix = taskPrefix(paragraph.tags) ?? listPrefix(paragraph.list);
+				this.push(indent + prefix + escaped.join(`  \n${indent}${INDENT}`) + tagSuffix(paragraph.tags), true);
+			}
+			else if (depth > 0) {
+				// Inside a list item, a heading or callout would end the list.
+				for (const line of escaped) this.pushInItem(line + (line === escaped.at(-1) ? tagSuffix(paragraph.tags) : ''), indent);
+			}
+			else if (callout) {
+				this.pushCallout(callout, headingPrefix(paragraph.styleId) + escaped.join('  \n'));
+			}
+			else if (headingPrefix(paragraph.styleId) !== '') {
+				this.push(headingPrefix(paragraph.styleId) + escaped.join('  \n') + tagSuffix(paragraph.tags));
+			}
+			else {
+				this.pushLine(escaped.join('  \n') + tagSuffix(paragraph.tags));
+			}
+		}
+		else if (!item) {
+			this.openParagraph = undefined;
+		}
+
+		// What is nested under a list item belongs to it; under other text it stays at its level.
+		await this.writeElements(paragraph.children, item ? depth + 1 : depth);
+	}
+
+	private async writeTable(table: Table, depth = 0): Promise<void> {
 		if (table.rows.length === 0) return;
 
 		// Markdown tables cannot nest, and a table that holds one is layout.
 		if (table.rows.some(row => row.cells.some(cell => containsTable(cell.children)))) {
 			for (const row of table.rows) {
-				for (const cell of row.cells) await this.writeElements(cell.children);
+				for (const cell of row.cells) await this.writeElements(cell.children, depth);
 			}
 			return;
 		}
@@ -328,7 +498,9 @@ class PageWriter {
 			...rendered.slice(1).map(row => `| ${row.join(' | ')} |`),
 		];
 
-		this.push(lines.join('\n'));
+		// Inside a list item the table is indented with it, as a block of its own.
+		if (depth > 0) this.blocks.push({ text: lines.map(line => INDENT.repeat(depth) + line).join('\n'), listItem: false });
+		else this.push(lines.join('\n'));
 	}
 
 	private collectInk(ink: Ink): void {
@@ -388,10 +560,15 @@ class PageWriter {
 
 		for (const child of children) {
 			switch (child.kind) {
-				case 'paragraph':
-					parts.push(renderRuns(child.runs, this.options));
+				case 'paragraph': {
+					// A cell holds no list, so a task keeps its box as text and its tags as Obsidian tags.
+					const task = child.tags?.find(tag => tag.checkable);
+					const box = task ? (task.completed ? '- [x] ' : '- [ ] ') : '';
+					const text = renderRuns(child.runs, this.options);
+					parts.push(text === '' && !box ? '' : box + text + tagSuffix(child.tags));
 					parts.push(await this.renderCell(child.children));
 					break;
+				}
 				case 'outline':
 					parts.push(await this.renderCell(child.children));
 					break;
@@ -416,8 +593,7 @@ class PageWriter {
 export async function convertPage(page: Page, options: OneNoteConversionOptions): Promise<ConvertedPage> {
 	const writer = new PageWriter(options, options.noteName ?? page.title);
 
-	await writer.writeElements(page.outlines);
-	await writer.writeElements(page.directContent);
+	await writer.writeElements(page.blocks);
 	await writer.writeCollectedInk();
 
 	return { markdown: writer.markdown, attachments: writer.attachments };

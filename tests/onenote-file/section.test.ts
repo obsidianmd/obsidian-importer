@@ -19,7 +19,7 @@ function section(name: string): Section {
 
 function textOf(page: Section['pages'][number]): string {
 	const parts: string[] = [];
-	for (const element of [...page.outlines, ...page.directContent]) collectText(element, parts);
+	for (const element of page.blocks) collectText(element, parts);
 	return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
 
@@ -32,7 +32,7 @@ function everyElement(page: Section['pages'][number]): Element[] {
 		if (element.kind === 'table') element.rows.forEach(row => row.cells.forEach(cell => cell.children.forEach(walk)));
 	};
 
-	[...page.outlines, ...page.directContent].forEach(walk);
+	page.blocks.forEach(walk);
 	return found;
 }
 
