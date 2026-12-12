@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { OnenotePage } from '@microsoft/microsoft-graph-types';
 
-import { findingNotes, OneNoteImporter } from '../../src/formats/onenote';
+import { findingNotes, GraphRefusal, OneNoteImporter } from '../../src/formats/onenote';
 import { ImportContext } from '../../src/import-context';
 import { DuplicateHandling } from '../../src/format-importer';
 
@@ -61,6 +61,42 @@ test('pages that will not convert are reported without ending the import', async
 
 	assert.deepEqual(failed, eightPages.map(page => page.title));
 	assert.deepEqual(skipped, [], 'no page should be abandoned as collateral');
+});
+
+test('pages OneNote lists but no longer has do not end the import', async () => {
+	const { progress, failed, skipped } = watchedContext();
+	const imported: string[] = [];
+
+	const subject = importerOverPages(eightPages, {
+		fetchResource: async (url: string) => {
+			if (url.includes('/pages?')) return { value: eightPages };
+			if (!url.includes('page-7')) throw new GraphRefusal(404, null);
+			return 'content';
+		},
+		processFile: async (_progress: ImportContext, _content: string, page: OnenotePage) => void imported.push(page.title!),
+	} as unknown as Partial<OneNoteImporter>);
+
+	await subject.import(progress);
+
+	assert.deepEqual(failed, eightPages.slice(0, 7).map(page => page.title));
+	assert.deepEqual(skipped, [], 'no page should be abandoned as collateral');
+	assert.deepEqual(imported, ['Page 7']);
+});
+
+test('a run of refusals other than missing pages still ends the import', async () => {
+	const { failed, skipped, progress } = watchedContext();
+
+	const subject = importerOverPages(eightPages, {
+		fetchResource: async (url: string) => {
+			if (url.includes('/pages?')) return { value: eightPages };
+			throw new GraphRefusal(403, null);
+		},
+	} as unknown as Partial<OneNoteImporter>);
+
+	await subject.import(progress);
+
+	assert.equal(failed.length, 6);
+	assert.equal(skipped.length, 2);
 });
 
 test('the total is the whole import from the first note, not one section at a time', async () => {

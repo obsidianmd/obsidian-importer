@@ -1,0 +1,18 @@
+<!-- An embedded video comes as a self-closing iframe. HTML has no
+     self-closing iframe, so a parser reads everything after it as the
+     iframe's text, and the notes below the video were lost. -->
+<html lang="en-GB">
+	<head>
+		<title>Recipe</title>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+		<meta name="created" content="2023-01-07T08:00:00.0000000" />
+	</head>
+	<body data-absolute-enabled="true" style="font-family:Calibri;font-size:11pt">
+		<div style="position:absolute;left:48px;top:115px;width:624px">
+			<p style="margin-top:0pt;margin-bottom:0pt"><a href="https://youtu.be/example">https://youtu.be/example</a></p>
+			<iframe data-original-src="https://www.youtube.com/watch?v=example" src="https://www.youtube.com/embed/example" style="width:480px;height:270px" />
+			<p style="margin-top:0pt;margin-bottom:0pt">Butter instead of oil</p>
+			<p style="margin-top:0pt;margin-bottom:0pt">Plenty of pepper on the onions</p>
+		</div>
+	</body>
+</html>
