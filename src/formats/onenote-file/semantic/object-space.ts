@@ -125,11 +125,20 @@ export class ObjectSpaceMaterializer {
 	}
 
 	resolveFileData(item: RevisionStoreObject): Uint8Array | undefined {
+		return this.fileDataOf(item)?.payload;
+	}
+
+	/** Whether the item's file data was left out for exceeding the asset limits. */
+	isTooLarge(item: RevisionStoreObject): boolean {
+		return this.fileDataOf(item)?.tooLarge === true;
+	}
+
+	private fileDataOf(item: RevisionStoreObject): FileDataStoreObject | undefined {
 		const reference = item.fileDataReference;
 		if (!reference || !reference.toLowerCase().startsWith('<ifndf>')) return undefined;
 
 		const value = reference.slice(7).trim().replace(/\0+$/, '').replace(/^\{|\}$/g, '').toLowerCase();
-		return this.fileData.get(value)?.payload;
+		return this.fileData.get(value);
 	}
 }
 

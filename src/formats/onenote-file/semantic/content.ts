@@ -9,6 +9,8 @@ export interface TextRun {
 	hyperlinkUrl?: string;
 	math?: boolean;
 	highlight?: string;
+	/** A chosen font colour as #rrggbb; the automatic colour is left out. */
+	color?: string;
 }
 
 export interface Tag {
@@ -18,8 +20,8 @@ export interface Tag {
 	shape?: number;
 }
 
+/** A list bullet or number. How deep the item sits follows from the outline it is in. */
 export interface ListInfo {
-	level: number;
 	ordered: boolean;
 	format?: string;
 }
@@ -57,6 +59,9 @@ export interface Image {
 	fileName?: string;
 	extension?: string;
 	data?: Uint8Array;
+	/** The bytes were left out for exceeding the asset limits. */
+	tooLarge?: boolean;
+	tags?: Tag[];
 }
 
 export interface EmbeddedFile {
@@ -65,6 +70,9 @@ export interface EmbeddedFile {
 	sourcePath?: string;
 	extension?: string;
 	data?: Uint8Array;
+	/** The bytes were left out for exceeding the asset limits. */
+	tooLarge?: boolean;
+	tags?: Tag[];
 }
 
 export interface InkStroke {
@@ -92,8 +100,10 @@ export interface Page {
 	lastModifiedUtc?: Date;
 	isConflictPage: boolean;
 	isDeleted: boolean;
-	outlines: Outline[];
-	directContent: Element[];
+	/** Ids that OneNote links (`page-id=…`) name this page by: the current one and any it had before. */
+	linkIds?: string[];
+	/** The page's freely placed outlines, images and files, in reading order. */
+	blocks: Element[];
 }
 
 export interface Section {

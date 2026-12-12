@@ -9,6 +9,7 @@ export interface ReaderOptions {
 	maxPropertySetDepth: number;
 	maxPageGraphNodes: number;
 	maxInkPathValues: number;
+	/** An attachment past either asset limit is left out and reported; the section still reads. */
 	maxAssetBytes: number;
 	maxTotalAssetBytes: number;
 	strictHeaderValidation: boolean;
@@ -25,8 +26,8 @@ export const DEFAULT_READER_OPTIONS: ReaderOptions = {
 	maxPropertySetDepth: 128,
 	maxPageGraphNodes: 100_000,
 	maxInkPathValues: 1_000_000,
-	maxAssetBytes: 64 * 1024 * 1024,
-	maxTotalAssetBytes: 256 * 1024 * 1024,
+	maxAssetBytes: 256 * 1024 * 1024,
+	maxTotalAssetBytes: 2048 * 1024 * 1024,
 	strictHeaderValidation: true,
 	validateTransactionChecksums: true,
 };

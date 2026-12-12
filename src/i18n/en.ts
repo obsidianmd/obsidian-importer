@@ -533,10 +533,12 @@ export const en = {
 			statusReadingSection: 'Reading {{name}}',
 			statusImportingSection: 'Importing {{name}} ({{index}} of {{total}})',
 			reasonRightsProtected: 'the file is rights-protected, and can only be opened by an account with permission to it',
+			reasonPasswordProtected: 'the section is password-protected; remove the password in OneNote and save the section again',
 			reasonUnsupported: 'the file uses a OneNote format this importer cannot read yet',
 			reasonMalformed: 'the file does not describe the OneNote structures it claims to',
 			reasonTooLarge: 'the file is larger than this importer is willing to expand',
 			reasonNoAttachmentData: 'the attachment held no data',
+			reasonAttachmentTooLarge: 'the attachment is larger than this importer is willing to expand',
 		},
 		notionApi: {
 			name: 'Notion (API)',

@@ -1778,6 +1778,10 @@ translation=Đang nhập {{name}} ({{index}} trên {{total}})
 original=the file is rights-protected, and can only be opened by an account with permission to it
 translation=tệp được bảo vệ bản quyền và chỉ có thể mở bằng tài khoản có quyền truy cập
 
+[importer.onenote-file.reason-password-protected]
+original=the section is password-protected; remove the password in OneNote and save the section again
+translation=
+
 [importer.onenote-file.reason-unsupported]
 original=the file uses a OneNote format this importer cannot read yet
 translation=tệp sử dụng định dạng OneNote mà trình nhập này chưa hỗ trợ đọc
@@ -1793,6 +1797,10 @@ translation=tệp lớn hơn mức mà trình nhập này sẵn sàng Mở rộn
 [importer.onenote-file.reason-no-attachment-data]
 original=the attachment held no data
 translation=tệp đính kèm không chứa dữ liệu
+
+[importer.onenote-file.reason-attachment-too-large]
+original=the attachment is larger than this importer is willing to expand
+translation=
 
 [importer.notion-api.name]
 original=Notion (API)

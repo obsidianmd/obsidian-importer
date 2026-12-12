@@ -35,6 +35,8 @@ export const Property = {
 	textExtendedAscii: 0x1c003498,
 	childGraphSpaceElementNodes: 0x2c001d63,
 	cachedTitleString: 0x1c001cf3,
+	/** The page's id in links to it (page-id=…); a moved or copied section gives its pages new ones. */
+	notebookManagementEntityGuid: 0x1c001c30,
 	cachedTitleStringFromPage: 0x1c001d3c,
 	author: 0x1c001d75,
 	sectionDisplayName: 0x1c00349b,
@@ -51,6 +53,10 @@ export const Property = {
 	hyperlink: 0x08001e14,
 	hyperlinkUrl: 0x1c001e20,
 	mathFormatting: 0x08003401,
+	fontColor: 0x14001c0c,
+	/** A block's place on the page, in half-inches from the page's top left corner. */
+	offsetFromParentHoriz: 0x14001c14,
+	offsetFromParentVert: 0x14001c15,
 	highlight: 0x14001c0d,
 
 	actionItemType: 0x10003463,
@@ -77,6 +83,8 @@ export const Property = {
 	tableColumnWidths: 0x1c001d66,
 
 	pictureContainer: 0x20001c3f,
+	/** A PNG rendering OneNote keeps beside a picture it stores as a metafile or a printout. */
+	pictureRendering: 0x200034c8,
 	embeddedFileContainer: 0x20001d9b,
 	embeddedFileName: 0x1c001d9c,
 	sourceFilePath: 0x1c001d9d,

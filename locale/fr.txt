@@ -1778,6 +1778,10 @@ translation=Import de {{name}} ({{index}} sur {{total}})
 original=the file is rights-protected, and can only be opened by an account with permission to it
 translation=le fichier est protégé par des droits et ne peut être ouvert que par un compte qui y est autorisé
 
+[importer.onenote-file.reason-password-protected]
+original=the section is password-protected; remove the password in OneNote and save the section again
+translation=
+
 [importer.onenote-file.reason-unsupported]
 original=the file uses a OneNote format this importer cannot read yet
 translation=le fichier utilise un format OneNote que l'importateur ne sait pas encore lire
@@ -1793,6 +1797,10 @@ translation=le fichier est plus volumineux que ce que l'importateur accepte de d
 [importer.onenote-file.reason-no-attachment-data]
 original=the attachment held no data
 translation=la pièce jointe ne contenait aucune donnée
+
+[importer.onenote-file.reason-attachment-too-large]
+original=the attachment is larger than this importer is willing to expand
+translation=
 
 [importer.notion-api.name]
 original=Notion (API)

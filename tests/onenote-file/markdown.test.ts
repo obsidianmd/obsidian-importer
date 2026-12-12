@@ -11,8 +11,7 @@ function page(...elements: Element[]): Page {
 		level: 0,
 		isConflictPage: false,
 		isDeleted: false,
-		outlines: [{ kind: 'outline', children: elements }],
-		directContent: [],
+		blocks: [{ kind: 'outline', children: elements }],
 	};
 }
 
@@ -40,6 +39,26 @@ test('emphasis wraps the words and not the spaces around them', async () => {
 test('a run can carry more than one kind of emphasis', async () => {
 	assert.equal(await render(para([{ text: 'x', bold: true, italic: true }])), '***x***');
 	assert.equal(await render(para([{ text: 'y', bold: true, strikethrough: true }])), '~~**y**~~');
+});
+
+test('a chosen font colour is kept as inline HTML, black and greys are not', async () => {
+	assert.equal(await render(para([{ text: 'red ', color: '#c00000' }, { text: 'plain' }])), '<span style="color:#c00000">red</span> plain');
+	assert.equal(await render(para([{ text: 'bold', color: '#1f497d', bold: true, underline: true }])), '**<span style="color:#1f497d"><u>bold</u></span>**');
+	assert.equal(await render(para([{ text: 'grey', color: '#595959' }, { text: ' black', color: '#000000' }])), 'grey black');
+	assert.equal(
+		await render(para([{ text: 'site', color: '#0000ff', hyperlinkUrl: 'https://example.com/' }])),
+		'[<span style="color:#0000ff">site</span>](https://example.com/)');
+});
+
+test('a highlight that starts or ends inside a word covers the whole word', async () => {
+	assert.equal(await render(para([{ text: 'Dr. J' }, { text: 'ane Exam', highlight: '#ffff00' }, { text: 'ple, CEO' }])), 'Dr. ==🟡Jane Example==, CEO');
+	assert.equal(await render(para([{ text: 'J', bold: true }, { text: 'ane', highlight: '#ffff00' }])), '**J**==🟡ane==');
+});
+
+test('neighbouring runs that look the same share one wrap', async () => {
+	assert.equal(
+		await render(para([{ text: 'Views and ', color: '#ff7500' }, { text: 'demand', color: '#ff7500', bold: false }, { text: ' otherwise', bold: true }])),
+		'<span style="color:#ff7500">Views and demand</span> **otherwise**');
 });
 
 test('a link wraps whatever emphasis the run already had', async () => {
@@ -73,20 +92,51 @@ test('a style identifier becomes a heading', async () => {
 	assert.equal(await render(para('Body', { styleId: 'p' })), 'Body');
 });
 
-test('lists carry their bullet and their indent', async () => {
-	const markdown = await render(
-		para('one', { list: { level: 0, ordered: false } }),
-		para('nested', { list: { level: 1, ordered: false } }),
-		para('numbered', { list: { level: 0, ordered: true } }));
+const bullet = { list: { ordered: false } };
+const number = { list: { ordered: true } };
 
-	assert.equal(markdown, ['- one', '\t- nested', '1. numbered'].join('\n'));
+test('lists carry their bullet, and nested items four spaces per level', async () => {
+	const markdown = await render(
+		para('one', { ...bullet, children: [para('nested', { ...bullet, children: [para('deeper', number)] })] }),
+		para('numbered', number));
+
+	assert.equal(markdown, ['- one', '    - nested', '        1. deeper', '1. numbered'].join('\n'));
+});
+
+test('text nested under a list item without a bullet stays in the item', async () => {
+	const markdown = await render(
+		para('Alice', { tags: [{ checkable: true, completed: true }], children: [para('good feedback'), para('trust')] }),
+		para('Bob', { ...bullet, children: [para('long contact', bullet)] }));
+
+	assert.equal(markdown, ['- [x] Alice', '', '    good feedback  ', '    trust', '', '- Bob', '    - long contact'].join('\n'));
+});
+
+test('a to-do, picture or table nested in a list item is indented with it', async () => {
+	const markdown = await render(para('parent', {
+		...bullet,
+		children: [
+			para('task', { tags: [{ checkable: false, completed: false }, { checkable: true, completed: false }] }),
+			{ kind: 'image', data: new Uint8Array([1]), extension: 'png' },
+			{ kind: 'table', rows: [{ cells: [{ children: [para('a')] }, { children: [para('b')] }] }] },
+		],
+	}));
+
+	assert.equal(markdown, [
+		'- parent',
+		'    - [ ] task',
+		'',
+		'    ![](files/Test%20image.png)',
+		'',
+		'    | a | b |',
+		'    | --- | --- |',
+	].join('\n'));
 });
 
 test('a list is separated from the prose around it', async () => {
 	const markdown = await render(
 		para('before'),
-		para('one', { list: { level: 0, ordered: false } }),
-		para('two', { list: { level: 0, ordered: false } }),
+		para('one', { list: { ordered: false } }),
+		para('two', { list: { ordered: false } }),
 		para('after'));
 
 	assert.equal(markdown, ['before', '', '- one', '- two', '', 'after'].join('\n'));
@@ -94,15 +144,15 @@ test('a list is separated from the prose around it', async () => {
 
 test('an item that is not a list item breaks the list', async () => {
 	const markdown = await render(
-		para('one', { list: { level: 0, ordered: false } }),
+		para('one', { list: { ordered: false } }),
 		para('interrupting'),
-		para('two', { list: { level: 0, ordered: false } }));
+		para('two', { list: { ordered: false } }));
 
 	assert.equal(markdown, ['- one', '', 'interrupting', '', '- two'].join('\n'));
 });
 
 test('a list item wins over a heading style on the same paragraph', async () => {
-	assert.equal(await render(para('item', { list: { level: 0, ordered: false }, styleId: 'h2' })), '- item');
+	assert.equal(await render(para('item', { list: { ordered: false }, styleId: 'h2' })), '- item');
 });
 
 test('a table gets a header row because GFM has no table without one', async () => {
@@ -136,6 +186,28 @@ test('a pipe inside a cell is escaped rather than ending the cell', async () => 
 	});
 
 	assert.ok(markdown.startsWith('| a \\| b |'), markdown);
+});
+
+test('a to-do inside a table keeps its box and tags in its cell', async () => {
+	const markdown = await render({
+		kind: 'table',
+		rows: [{ cells: [
+			{ children: [para('order', { tags: [{ checkable: true, completed: false }] })] },
+			{ children: [para('paid', { tags: [{ checkable: true, completed: true }, { checkable: false, completed: false, label: 'Important' }] })] },
+		] }],
+	});
+
+	assert.equal(markdown, ['| - [ ] order | - [x] paid #important |', '| --- | --- |'].join('\n'));
+});
+
+test('a picture or file tagged as a to-do becomes the task', async () => {
+	const data = new Uint8Array([1]);
+	const todo = [{ checkable: true, completed: false }];
+
+	assert.equal(await render({ kind: 'image', fileName: 'shower.jpg', data, tags: todo }), '- [ ] ![](files/Test%20image.jpg)');
+	assert.equal(
+		await render({ kind: 'embedded-file', fileName: 'offer.pdf', data, tags: [{ checkable: true, completed: true }] }),
+		'- [x] [offer.pdf](files/offer.pdf)');
 });
 
 test('a table with no rows produces nothing at all', async () => {
@@ -217,10 +289,10 @@ test('empty paragraphs do not pile up blank lines', async () => {
 	assert.equal(await render(para(''), para('text'), para('   '), para('more')), 'text\n\nmore');
 });
 
-test('children of a paragraph follow it', async () => {
-	const markdown = await render(para('parent', { children: [para('child', { list: { level: 1, ordered: false } })] }));
+test('children of a paragraph that is not a list item stay at its level', async () => {
+	const markdown = await render(para('parent', { children: [para('child', bullet), para('more')] }));
 
-	assert.equal(markdown, 'parent\n\n\t- child');
+	assert.equal(markdown, 'parent\n\n- child\n\nmore');
 });
 
 test('cancelling stops the conversion where it stands', async () => {
@@ -275,14 +347,12 @@ test('a OneNote to-do becomes a task, ticked or not', async () => {
 });
 
 test('a to-do inside a list keeps its indent and loses the bullet', async () => {
-	const markdown = await render(
-		para('heading'),
-		para('nested task', {
-			list: { level: 2, ordered: false },
-			tags: [{ checkable: true, completed: false }],
-		}));
+	const markdown = await render(para('item', {
+		...bullet,
+		children: [para('nested task', { ...bullet, tags: [{ checkable: true, completed: false }] })],
+	}));
 
-	assert.equal(markdown, 'heading\n\n\t\t- [ ] nested task');
+	assert.equal(markdown, '- item\n    - [ ] nested task');
 });
 
 test('consecutive tasks stay together like any other list', async () => {
@@ -302,10 +372,18 @@ test('a tag that means "pay attention" becomes the matching admonition', async (
 	assert.equal(await render(para('idea', { tags: tag(21, 'Idea') })), '> [!tip] Idea\n> idea');
 });
 
-test('a tag that merely categorises leaves its paragraph alone', async () => {
-	assert.equal(await render(para('0800 1234', { tags: tag(109, 'Phone number') })), '0800 1234');
-	assert.equal(await render(para('Dune', { tags: tag(132, 'Book to read') })), 'Dune');
-	assert.equal(await render(para('a song', { tags: tag(121, 'Music to listen to') })), 'a song');
+test('a tag that merely categorises stays as an Obsidian tag', async () => {
+	assert.equal(await render(para('0800 1234', { tags: tag(109, 'Phone number') })), '0800 1234 #phone-number');
+	assert.equal(await render(para('Dune', { tags: tag(132, 'Book to read') })), 'Dune #book-to-read');
+	assert.equal(await render(para('später', { tags: tag(122, 'Für später merken') })), 'später #für-später-merken');
+});
+
+test('a task keeps the tag beside its checkbox', async () => {
+	const markdown = await render(para('send the contract', {
+		tags: [{ checkable: true, completed: false }, ...tag(13, 'Important')],
+	}));
+
+	assert.equal(markdown, '- [ ] send the contract #important');
 });
 
 test('the title is the label as written, whatever language it is in', async () => {
@@ -328,13 +406,13 @@ test('differently tagged paragraphs stay separate', async () => {
 	assert.equal(markdown, '> [!important] Important\n> first\n\n> [!question] Question\n> second');
 });
 
-test('a tagged list item keeps its place in the list', async () => {
+test('a tagged list item keeps its place in the list, and its tag', async () => {
 	const markdown = await render(
-		para('one', { list: { level: 0, ordered: false } }),
-		para('two', { list: { level: 0, ordered: false }, tags: tag(13, 'Important') }),
-		para('three', { list: { level: 0, ordered: false } }));
+		para('one', { list: { ordered: false } }),
+		para('two', { list: { ordered: false }, tags: tag(13, 'Important') }),
+		para('three', { list: { ordered: false } }));
 
-	assert.equal(markdown, '- one\n- two\n- three');
+	assert.equal(markdown, '- one\n- two #important\n- three');
 });
 
 test('a highlight carries the circle for its colour', async () => {
@@ -398,7 +476,7 @@ test('an unwrapped table keeps its cells in reading order as separate blocks', a
 		kind: 'table',
 		rows: [
 			{ cells: [
-				{ children: [para('Join with Google Meet'), para('Dial-in', { list: { level: 0, ordered: false } })] },
+				{ children: [para('Join with Google Meet'), para('Dial-in', { list: { ordered: false } })] },
 				{ children: [{ kind: 'outline', children: [para('aside')] }] },
 			] },
 			{ cells: [{ children: [para('before'), { kind: 'table', rows: [{ cells: [{ children: [para('inner')] }] }] }] }] },
@@ -449,7 +527,7 @@ test('ordinary prose is left unmarked', async () => {
 
 test('an escaped line keeps the formatting the importer added', async () => {
 	assert.equal(
-		await render(para('# text', { list: { level: 0, ordered: false } })),
+		await render(para('# text', { list: { ordered: false } })),
 		'- \\# text');
 });
 

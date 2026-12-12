@@ -1,6 +1,7 @@
 export type OneNoteErrorKind =
 	| 'unsupported'
 	| 'protected'
+	| 'password-protected'
 	| 'malformed'
 	| 'limit';
 
@@ -17,6 +18,7 @@ export class OneNoteFormatError extends Error {
 function kindOf(code: string): OneNoteErrorKind {
 	if (code.endsWith('_LIMIT') || code === 'ONENOTE_OFFSET_RANGE') return 'limit';
 	if (code === 'ONENOTE_ONEX_PROTECTED') return 'protected';
+	if (code === 'ONENOTE_SECTION_ENCRYPTED') return 'password-protected';
 
 	const unsupported = [
 		'ONENOTE_CAB_MSZIP',

@@ -10,6 +10,7 @@ import { findBackupFolder } from './onenote-file/backup-folder';
 import { convertPage } from './onenote-file/convert';
 import { OneNoteErrorKind, OneNoteFormatError } from './onenote-file/errors';
 import { isPackage, listSections, readSections } from './onenote-file/package';
+import { PageLinkIndex } from './onenote-file/page-links';
 import { Page, Section } from './onenote-file/semantic/content';
 
 
@@ -21,6 +22,7 @@ interface SectionNode extends ViewableNode<SectionNode> {
 const REASONS: Record<OneNoteErrorKind, () => string> = {
 	unsupported: () => i18n.importer.onenoteFile.reasonUnsupported(),
 	protected: () => i18n.importer.onenoteFile.reasonRightsProtected(),
+	'password-protected': () => i18n.importer.onenoteFile.reasonPasswordProtected(),
 	malformed: () => i18n.importer.onenoteFile.reasonMalformed(),
 	limit: () => i18n.importer.onenoteFile.reasonTooLarge(),
 };
@@ -32,6 +34,7 @@ export class OneNoteFileImporter extends FormatImporter {
 
 	// Field initializers would overwrite values set by base-constructor init().
 	private picker: TreePicker<SectionNode>;
+	private links = new PageLinkIndex();
 	private loadedFrom = '';
 
 	init(): void {
@@ -223,15 +226,39 @@ export class OneNoteFileImporter extends FormatImporter {
 		const loaded = nodes.length > 0;
 		const chosen = selectedNodes(nodes, node => !node.children?.length);
 
+		const selection: { file: PickedFile, wanted?: Set<string> }[] = [];
 		for (const file of this.files) {
-			if (await ctx.shouldStop()) return;
-
 			const forThisFile = chosen.filter(node => node.file === file);
 			if (loaded && forThisFile.length === 0) continue;
 
 			const wanted = loaded
 				? new Set(forThisFile.map(node => node.entryName).filter((name): name is string => name !== undefined))
 				: undefined;
+			selection.push({ file, wanted });
+		}
+
+		// Links between pages name them by id, so every page is known before the first is written.
+		this.links = new PageLinkIndex();
+		for (const { file, wanted } of selection) {
+			if (await ctx.shouldStop()) return;
+			try {
+				const data = new Uint8Array(await file.read());
+				for (const entry of readSections(data, file.name, wanted?.size ? wanted : undefined)) {
+					try {
+						for (const page of entry.read().pages) this.links.add(page);
+					}
+					catch {
+						// Reported when the section is imported.
+					}
+				}
+			}
+			catch {
+				// Reported when the file is imported.
+			}
+		}
+
+		for (const { file, wanted } of selection) {
+			if (await ctx.shouldStop()) return;
 
 			try {
 				await this.importFile(ctx, file, folder, wanted);
@@ -320,8 +347,10 @@ export class OneNoteFileImporter extends FormatImporter {
 			const converted = await convertPage(page, {
 				noteName: title,
 				isCancelled: () => ctx.isCancelled(),
-				resolveInternalLink: pageTitle => sanitizeFileName(pageTitle),
-				onSkipped: name => ctx.reportSkipped(name, i18n.importer.onenoteFile.reasonNoAttachmentData()),
+				resolveInternalLink: (pageTitle, pageId) => this.links.resolve(pageTitle, pageId),
+				onSkipped: (name, reason) => ctx.reportSkipped(name, reason === 'too-large'
+					? i18n.importer.onenoteFile.reasonAttachmentTooLarge()
+					: i18n.importer.onenoteFile.reasonNoAttachmentData()),
 				saveAttachment: (bytes, suggested) => this.saveAttachment(ctx, bytes, suggested, notePath),
 			});
 
@@ -391,7 +420,7 @@ function describeFailure(error: unknown): string {
 }
 
 function report(ctx: ImportContext, name: string, error: unknown): void {
-	const expected = error instanceof OneNoteFormatError && (error.kind === 'protected' || error.kind === 'unsupported');
+	const expected = error instanceof OneNoteFormatError && (error.kind === 'protected' || error.kind === 'password-protected' || error.kind === 'unsupported');
 
 	if (expected) ctx.reportSkipped(name, describeFailure(error));
 	else ctx.reportFailed(name, describeFailure(error));

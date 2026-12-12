@@ -65,8 +65,13 @@ export function readUInt32Array(item: RevisionStoreObject | undefined, propertyI
 
 /** A Windows FILETIME, which counts 100ns ticks from 1601. */
 export function readFileTime(item: RevisionStoreObject | undefined, propertyId: number): Date | undefined {
-	const value = findProperty(item?.propertySet, propertyId)?.scalarValue;
-	if (value === undefined || value === 0) return undefined;
+	const data = findProperty(item?.propertySet, propertyId)?.data;
+	if (!data || data.length !== 8) return undefined;
+
+	// Today's tick counts pass 2^53, so they never arrive as an exact scalar; a
+	// millisecond result does not need the lost low bits.
+	const value = readUInt32(data, 4) * 0x100000000 + readUInt32(data, 0);
+	if (value === 0) return undefined;
 
 	const milliseconds = value / 10000 - 11644473600000;
 	return Number.isFinite(milliseconds) ? new Date(milliseconds) : undefined;

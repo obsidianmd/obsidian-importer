@@ -47,6 +47,8 @@ export interface RevisionStoreObject {
 export interface FileDataStoreObject {
 	referenceId: string;
 	payload: Uint8Array;
+	/** Past the asset limits: the payload is left empty, and only this attachment is lost. */
+	tooLarge?: boolean;
 }
 
 export interface ObjectGraph {
@@ -346,7 +348,8 @@ class GraphReader {
 			throw new OneNoteFormatError('ONENOTE_FILE_DATA_LENGTH', 'A FileDataStoreObject payload length exceeds its containing frame.', node.chunkReference.offset + 16);
 		}
 		if (length > this.options.maxAssetBytes || this.totalAssetBytes > this.options.maxTotalAssetBytes - length) {
-			throw new OneNoteFormatError('ONENOTE_ASSET_LIMIT', 'An embedded OneNote asset exceeds the configured materialization limits.', node.fileOffset);
+			this.result.fileDataObjects.push({ referenceId, payload: new Uint8Array(0), tooLarge: true });
+			return;
 		}
 
 		const footer = this.referencedRange(node.chunkReference, node.chunkReference.length - 16, 16, 'file-data store object footer');
