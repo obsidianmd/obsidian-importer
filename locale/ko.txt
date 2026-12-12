@@ -1778,6 +1778,10 @@ translation={{name}} 가져오는 중 ({{total}}개 중 {{index}})
 original=the file is rights-protected, and can only be opened by an account with permission to it
 translation=파일이 권한으로 보호되어 있어서, 접근 권한이 있는 계정으로만 열 수 있어요
 
+[importer.onenote-file.reason-password-protected]
+original=the section is password-protected; remove the password in OneNote and save the section again
+translation=
+
 [importer.onenote-file.reason-unsupported]
 original=the file uses a OneNote format this importer cannot read yet
 translation=이 가져오기 도구가 아직 읽을 수 없는 OneNote 형식을 사용하는 파일이에요
@@ -1793,6 +1797,10 @@ translation=파일이 이 가져오기 도구가 펴기를 허용하는 크기�
 [importer.onenote-file.reason-no-attachment-data]
 original=the attachment held no data
 translation=첨부 파일에 데이터가 없어요
+
+[importer.onenote-file.reason-attachment-too-large]
+original=the attachment is larger than this importer is willing to expand
+translation=
 
 [importer.notion-api.name]
 original=Notion (API)

@@ -1778,6 +1778,10 @@ translation={{name}} ইম্পোর্ট হচ্ছে ({{total}}-এর 
 original=the file is rights-protected, and can only be opened by an account with permission to it
 translation=ফাইলটি অধিকার-সুরক্ষিত, এবং শুধুমাত্র অনুমতিপ্রাপ্ত অ্যাকাউন্ট দিয়ে খোলা যাবে
 
+[importer.onenote-file.reason-password-protected]
+original=the section is password-protected; remove the password in OneNote and save the section again
+translation=
+
 [importer.onenote-file.reason-unsupported]
 original=the file uses a OneNote format this importer cannot read yet
 translation=ফাইলটি এমন একটি OneNote ফরম্যাটিং ব্যবহার করে যা এই ইম্পোর্টার এখনও পড়তে পারে না
@@ -1793,6 +1797,10 @@ translation=ফাইলটি এই ইম্পোর্টার যতট�
 [importer.onenote-file.reason-no-attachment-data]
 original=the attachment held no data
 translation=আটাচমেন্টে কোনো ডেটা নেই
+
+[importer.onenote-file.reason-attachment-too-large]
+original=the attachment is larger than this importer is willing to expand
+translation=
 
 [importer.notion-api.name]
 original=Notion (API)

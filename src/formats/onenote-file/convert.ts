@@ -11,7 +11,8 @@ export interface ResolvedAttachment {
 	name: string;
 }
 
-export type SkipReason = 'no-data';
+/** no-data: the file holds no bytes for it; too-large: its bytes pass the reader's asset limits. */
+export type SkipReason = 'no-data' | 'too-large';
 
 export interface OneNoteConversionOptions {
 	/** Writes one asset and answers with the link target, or null to leave it out. */
@@ -265,11 +266,11 @@ class PageWriter {
 				await this.writeTable(element);
 				break;
 			case 'image':
-				await this.writeAsset(element.data, this.imageName(element), '', true);
+				await this.writeAsset(element.data, this.imageName(element), '', true, element.tooLarge);
 				break;
 			case 'embedded-file': {
 				const name = withExtension(element.fileName ?? 'attachment', element.extension);
-				await this.writeAsset(element.data, name, name, false);
+				await this.writeAsset(element.data, name, name, false, element.tooLarge);
 				break;
 			}
 			case 'ink':
@@ -360,14 +361,14 @@ class PageWriter {
 		return withExtension(`${this.pageTitle} image`, image.extension ?? extensionFromName(image.fileName) ?? undefined);
 	}
 
-	private async writeAsset(data: Uint8Array | undefined, name: string, label: string, embed: boolean): Promise<void> {
-		const link = await this.renderAsset(data, name, label, embed);
+	private async writeAsset(data: Uint8Array | undefined, name: string, label: string, embed: boolean, tooLarge = false): Promise<void> {
+		const link = await this.renderAsset(data, name, label, embed, tooLarge);
 		if (link) this.push(link);
 	}
 
-	private async renderAsset(data: Uint8Array | undefined, name: string, label: string, embed: boolean): Promise<string | undefined> {
+	private async renderAsset(data: Uint8Array | undefined, name: string, label: string, embed: boolean, tooLarge = false): Promise<string | undefined> {
 		if (!data || data.length === 0) {
-			this.options.onSkipped?.(name, 'no-data');
+			this.options.onSkipped?.(name, tooLarge ? 'too-large' : 'no-data');
 			return undefined;
 		}
 
@@ -395,11 +396,11 @@ class PageWriter {
 					parts.push(await this.renderCell(child.children));
 					break;
 				case 'image':
-					parts.push(await this.renderAsset(child.data, this.imageName(child), '', true) ?? '');
+					parts.push(await this.renderAsset(child.data, this.imageName(child), '', true, child.tooLarge) ?? '');
 					break;
 				case 'embedded-file': {
 					const name = withExtension(child.fileName ?? 'attachment', child.extension);
-					parts.push(await this.renderAsset(child.data, name, name, false) ?? '');
+					parts.push(await this.renderAsset(child.data, name, name, false, child.tooLarge) ?? '');
 					break;
 				}
 				case 'ink':

@@ -77,6 +77,8 @@ export const Property = {
 	tableColumnWidths: 0x1c001d66,
 
 	pictureContainer: 0x20001c3f,
+	/** A PNG rendering OneNote keeps beside a picture it stores as a metafile or a printout. */
+	pictureRendering: 0x200034c8,
 	embeddedFileContainer: 0x20001d9b,
 	embeddedFileName: 0x1c001d9c,
 	sourceFilePath: 0x1c001d9d,
