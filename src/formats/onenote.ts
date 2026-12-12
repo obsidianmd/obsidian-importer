@@ -8,7 +8,7 @@ import { ATTACHMENT_EXTS, AUTH_REDIRECT_URI } from '../constants';
 import { ImportContext } from '../import-context';
 import { i18n } from '../i18n';
 import { AccessTokenResponse } from './onenote/models';
-import { convertPageTags, pageToMarkdown } from './onenote/convert';
+import { convertPageTags, EMBED_ATTRIBUTE, pageToMarkdown, SELF_CLOSING_REGEX } from './onenote/convert';
 import { describeNotebookFailure, SCOPE_REFUSED, THROTTLED } from './onenote/errors';
 import { requestFailure } from '../request-failure';
 import { accountTypeFromToken, authorizationUrl, graphScopes, storedAccountType, TOKEN_URL } from './onenote/auth';
@@ -25,7 +25,6 @@ function signedOutHint(): string {
 }
 const GRAPH_CLIENT_ID: string = '66553851-08fa-44f2-8bb1-1436f121a73d';
 // Regex for fixing broken HTML returned by the OneNote API
-const SELF_CLOSING_REGEX = /<(object|iframe)([^>]*)\/>/g;
 // Maximum amount of request retries, before they're marked as failed. Does not include 429 backoff errors.
 const MAX_RETRY_ATTEMPTS = 5;
 // Increase spacing after throttling and reduce it after successful downloads.
@@ -99,7 +98,16 @@ class PageContentError extends Error {
 	}
 }
 
-class GraphRefusal extends Error {
+/**
+ * Whether a failure belongs to the one page rather than the import. Besides
+ * content that will not convert, that is a page OneNote lists but no longer
+ * has (404): whole sections of such orphans occur, and must not stop the rest.
+ */
+function isPageSpecific(e: unknown): boolean {
+	return e instanceof PageContentError || (e instanceof GraphRefusal && e.status === 404);
+}
+
+export class GraphRefusal extends Error {
 	readonly status: number;
 	readonly code?: string;
 
@@ -702,7 +710,7 @@ export class OneNoteImporter extends FormatImporter {
 				progress.reportFailed(page.title, String(e));
 
 				// Page-specific failures do not indicate a broken import environment.
-				if (!(e instanceof PageContentError)
+				if (!isPageSpecific(e)
 					&& (++consecutiveFailureCount > 5 || this.host.abortController.signal.aborted)) {
 					progress.status(this.host.abortController.signal.aborted
 						? extractErrorMessage(e) ?? String(e)
@@ -1090,6 +1098,7 @@ export class OneNoteImporter extends FormatImporter {
 			// Create a new <p> element with the Markdown-style link
 			const markdownLink = createEl('p');
 			markdownLink.innerText = `![[${filename}]]`;
+			markdownLink.setAttribute(EMBED_ATTRIBUTE, '');
 
 			// Replace the <object> tag with the new <p> element
 			object.parentNode?.replaceChild(markdownLink, object);
@@ -1099,13 +1108,20 @@ export class OneNoteImporter extends FormatImporter {
 			// OneNote stores its OCR output in alt text.
 			image.removeAttribute('alt');
 
-			const contentLocation = image.getAttribute('data-fullres-src');
+			// OneNote keeps some drawings at full size as a Windows metafile, typed
+			// only as a stream of bytes, which no browser shows. Its rendering in
+			// src is an image every browser shows.
+			const fullType = image.getAttribute('data-fullres-src-type') ?? '';
+			const previewType = image.getAttribute('data-src-type') ?? '';
+			const preview = image.getAttribute('src');
+			const usePreview = fullType === 'application/octet-stream' && previewType.startsWith('image/') && !!preview;
+			const contentLocation = usePreview ? preview : image.getAttribute('data-fullres-src');
 			if (!contentLocation) {
 				progress.reportFailed(i18n.importer.onenote.labelImage(), i18n.importer.onenote.reasonNoImageUrl());
 				continue;
 			}
 
-			const extension = extensionForMime(image.getAttribute('data-fullres-src-type') ?? '') || 'png';
+			const extension = extensionForMime(usePreview ? previewType : fullType) || 'png';
 			const fileName = `${parseFilePath(notePath).basename} image.${extension}`;
 			const outputPath = await this.fetchAttachment(
 				progress, fileName, contentLocation, notePath, sourceMtime, true);

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { OneNoteImporter } from '../../src/formats/onenote';
+import { pageToMarkdown } from '../../src/formats/onenote/convert';
 import { ImportContext } from '../../src/import-context';
 import { DuplicateHandling } from '../../src/format-importer';
 import { DEFAULT_DATA } from '../../src/plugin-data';
@@ -476,4 +477,42 @@ test('an attachment without a download URL is reported and keeps its fallback co
 
 	assert.deepEqual(progress.failed, ['Document.pdf']);
 	assert.equal(page.textContent, 'Fallback');
+});
+
+test('an attachment whose name has a run of spaces keeps it in its embed', async () => {
+	// OneNote file names like "FW: Offer : final.pdf" come out with two spaces
+	// in a row once the colons are gone, and the file is saved under that name.
+	const subject = importer(name => `Notebook/Attachments/${name}`);
+	const page = await subject.getAllAttachments(
+		new ImportContext(),
+		'<html><body><p>Before</p><object data-attachment="Offer  final.pdf" data="https://example.com/pdf" /></body></html>',
+		'Notebook/Page.md',
+	);
+
+	assert.match(pageToMarkdown(page), /!\[\[Notebook\/Attachments\/Offer {2}final\.pdf\]\]/);
+});
+
+test('an image kept as a Windows metafile is taken from its PNG rendering', async () => {
+	// OneNote keeps some drawings at full size as EMF, typed only as a stream of
+	// bytes. No browser shows EMF; the rendering OneNote puts in src is a PNG.
+	const downloads: [string, string][] = [];
+	const subject = importer(() => null);
+	subject.fetchAttachment = async (_progress, name, url) => {
+		downloads.push([name, url]);
+		return name;
+	};
+
+	await subject.getAllAttachments(
+		new ImportContext(),
+		'<html><body>'
+		+ '<img src="https://example.com/drawing-preview" data-src-type="image/png" data-fullres-src="https://example.com/drawing" data-fullres-src-type="application/octet-stream">'
+		+ '<img src="https://example.com/photo-preview" data-src-type="image/png" data-fullres-src="https://example.com/photo" data-fullres-src-type="image/jpeg">'
+		+ '</body></html>',
+		'Notebook/Page.md',
+	);
+
+	assert.deepEqual(downloads, [
+		['Page image.png', 'https://example.com/drawing-preview'],
+		['Page image.jpeg', 'https://example.com/photo'],
+	]);
 });

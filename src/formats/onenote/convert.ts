@@ -18,21 +18,193 @@ function isHTMLElement(node: Node): node is HTMLElement {
 	return node.instanceOf(HTMLElement);
 }
 
-/** A page's own content: its tags converted, its paragraphs joined. */
+/**
+ * OneNote writes attachments as `<object … />` and embedded videos as
+ * `<iframe … />`. HTML has neither self-closing: a parser takes everything
+ * after an object as its content, and everything after an iframe as its text,
+ * which then never reaches the note.
+ */
+export const SELF_CLOSING_REGEX = /<(object|iframe)([^>]*)\/>/g;
+
+/** A page's own content: its blocks in reading order, its tags converted, its paragraphs joined. */
 export function convertPageTags(html: string): string {
-	return convertTags(parseHTML(html)).replace(PARAGRAPH_REGEX, '<br />');
+	const pageElement = parseHTML(html.replace(SELF_CLOSING_REGEX, '<$1$2></$1>'));
+	orderPositionedBlocks(pageElement);
+	return convertTags(pageElement).replace(PARAGRAPH_REGEX, '<br />');
 }
 
 /** The rest of the conversion, once the attachments are in the page. */
 export function pageToMarkdown(pageElement: HTMLElement): string {
+	const inlineHTML = new InlineHTML();
+	const embeds = setEmbedsAside(pageElement);
 	combineCodeBlocksAsNecessary(pageElement);
-	styledElementToHTML(pageElement);
+	styledElementToHTML(pageElement, inlineHTML);
 	convertInternalLinks(pageElement);
 	convertMathML(pageElement); // Convert MathML to LaTeX before text escaping
 	removeExtraListItemParagraphs(pageElement);
+	removeBreaksBetweenListItems(pageElement);
 	escapeTextNodes(pageElement);
 
-	return htmlToMarkdown(pageElement).trim().replace(PARAGRAPH_REGEX, ' ');
+	const markdown = htmlToMarkdown(pageElement).trim().replace(PARAGRAPH_REGEX, ' ');
+	return restoreEmbeds(inlineHTML.restore(tidyBlockRules(markdown)), embeds);
+}
+
+/** Marks an element whose text is an embed, to be written exactly as it is. */
+export const EMBED_ATTRIBUTE = 'data-embed';
+
+/**
+ * Markdown conversion collapses a run of spaces to one, which breaks an embed
+ * of a file saved with two spaces in its name ("FW: Offer : final.pdf" loses
+ * its colons that way). The embeds wait outside the conversion instead.
+ */
+function setEmbedsAside(element: HTMLElement): string[] {
+	const embeds: string[] = [];
+	element.querySelectorAll(`[${EMBED_ATTRIBUTE}]`).forEach(el => {
+		el.textContent = `\uE003${embeds.push(el.textContent ?? '') - 1}\uE004`;
+	});
+	return embeds;
+}
+
+function restoreEmbeds(markdown: string, embeds: string[]): string {
+	if (embeds.length === 0) return markdown;
+	return markdown.replace(/\uE003(\d+)\uE004/g, (_, n: string) => embeds[Number(n)]);
+}
+
+/**
+ * A rule only separates blocks with something on both sides. A block can come
+ * out empty - an outline with nothing in it - which would leave a rule at the
+ * start, where Obsidian could read it as the opening of front matter, or two
+ * rules in a row.
+ */
+function tidyBlockRules(markdown: string): string {
+	return markdown
+		.replace(/(?:^|\n)---(?:\s*\n---)+(?=\n|$)/g, match => (match.startsWith('\n') ? '\n' : '') + '---')
+		.replace(/^(?:---\s*)+/, '')
+		.replace(/(?:\s*---)+$/, '')
+		.trim();
+}
+
+/**
+ * Blocks whose top edges are closer than this sit side by side on the page.
+ *
+ * OneNote places each outline at a pixel position, and two outlines meant as
+ * columns rarely start at exactly the same height.
+ */
+const SAME_ROW_PX = 40;
+
+/**
+ * Puts a page's freely placed blocks in the order a reader sees them, with a
+ * rule between them.
+ *
+ * The API lists a page's outlines, images and attachments in the order they
+ * were created, not where they are: a note typed at the top of the page after
+ * an email was pasted below it comes second. Each one carries its position as
+ * `position:absolute;left:…px;top:…px`, so they are sorted top to bottom, and
+ * blocks in the same row left to right.
+ *
+ * BEFORE (created order):
+ *   <div style="position:absolute;left:48px;top:400px">Pasted email</div>
+ *   <div style="position:absolute;left:48px;top:115px">Notes from the call</div>
+ *
+ * AFTER (reading order):
+ *   <div style="…top:115px">Notes from the call</div>
+ *   <hr>
+ *   <div style="…top:400px">Pasted email</div>
+ */
+export function orderPositionedBlocks(pageElement: HTMLElement): void {
+	const body = pageElement.querySelector('body') ?? pageElement;
+	const blocks: { element: Element, left: number, top: number }[] = [];
+	for (const element of Array.from(body.children)) {
+		const style = element.getAttribute('style') ?? '';
+		if (!/position:\s*absolute/.test(style)) continue;
+		blocks.push({
+			element,
+			left: Number(/left:\s*(-?[\d.]+)px/.exec(style)?.[1] ?? 0),
+			top: Number(/top:\s*(-?[\d.]+)px/.exec(style)?.[1] ?? 0),
+		});
+	}
+	if (blocks.length < 2) return;
+
+	const rows: typeof blocks[] = [];
+	for (const block of [...blocks].sort((a, b) => a.top - b.top || a.left - b.left)) {
+		const row = rows[rows.length - 1];
+		if (row && block.top - row[0].top < SAME_ROW_PX) row.push(block);
+		else rows.push([block]);
+	}
+	const ordered = rows.flatMap(row => row.sort((a, b) => a.left - b.left));
+
+	ordered.forEach((block, index) => {
+		if (index > 0) body.append(createEl('hr'));
+		body.append(block.element);
+	});
+}
+
+/**
+ * Formatting Markdown has no syntax for - underline and font colour - kept as
+ * inline HTML, which Obsidian renders.
+ *
+ * htmlToMarkdown drops an element it has no rule for, so the HTML cannot pass
+ * through it. Each formatted element instead gets a marker at its start and
+ * end, made of private-use characters no page contains, and `restore` turns
+ * the markers into tags once the page is Markdown. A tag that opens on one
+ * line is closed at the end of it and reopened on the next, after any list,
+ * task or quote marker, so it never spans a list item or paragraph break.
+ */
+export class InlineHTML {
+	private readonly tags: { open: string, close: string }[] = [];
+
+	/** Marks an element's content with the given tags. */
+	wrap(element: Element, open: string, close: string): void {
+		const id = this.tags.push({ open, close }) - 1;
+		element.prepend(`\uE000${id}\uE001`);
+		element.append(`\uE000${id}\uE002`);
+	}
+
+	restore(markdown: string): string {
+		if (this.tags.length === 0) return markdown;
+		const open: number[] = [];
+		return markdown.split('\n').map(line => {
+			const prefix = /^\s*(?:(?:[-*+]|\d+\.)\s+(?:\[.\]\s+)?|>\s*)*/.exec(line)![0];
+			const reopened = open.map(id => this.tags[id].open).join('');
+			let body = line.slice(prefix.length).replace(/\uE000(\d+)([\uE001\uE002])/g, (_, n: string, kind: string) => {
+				const id = Number(n);
+				if (kind === '\uE001') {
+					open.push(id);
+					return this.tags[id].open;
+				}
+				const at = open.lastIndexOf(id);
+				if (at < 0) return '';
+				// Close what opened inside this one first, and reopen it after
+				const inner = open.splice(at);
+				inner.shift();
+				open.push(...inner);
+				return [...inner].reverse().map(i => this.tags[i].close).join('')
+					+ this.tags[id].close
+					+ inner.map(i => this.tags[i].open).join('');
+			});
+			if (!body.trim()) return line.replace(/\uE000\d+[\uE001\uE002]/g, '');
+			// Close before trailing spaces, which are Markdown's line break
+			const trailing = /\s*$/.exec(body)![0];
+			body = reopened + body.slice(0, body.length - trailing.length)
+				+ [...open].reverse().map(id => this.tags[id].close).join('') + trailing;
+			return prefix + body.replace(/(<span[^>]*>|<u>)(<\/span>|<\/u>)/g, '');
+		}).join('\n');
+	}
+}
+
+/** A property's value in an inline style, e.g. `color` in `font-size:11pt;color:#0c2c65`. */
+function cssValue(style: string, property: string): string | undefined {
+	return new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+)`).exec(style)?.[1].trim();
+}
+
+/** Whether a colour is black, white or a grey: the text's own colour rather than a chosen one. */
+function isNeutralColor(color: string): boolean {
+	const named: Record<string, string> = { black: '#000000', white: '#ffffff', gray: '#808080', grey: '#808080' };
+	const hex = (named[color] ?? color).toLowerCase();
+	const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(hex);
+	if (!match) return color === 'inherit' || color === 'windowtext' || color === 'transparent';
+	const [r, g, b] = match.slice(1).map(part => parseInt(part, 16));
+	return Math.max(r, g, b) - Math.min(r, g, b) < 30;
 }
 
 /**
@@ -65,27 +237,59 @@ function startsContent(node: Node, parent: Element): boolean {
 	return false;
 }
 
+/**
+ * OneNote's tags with a check box. Each can be completed, written as
+ * `call-back:completed`; every other tag is a plain label.
+ * https://learn.microsoft.com/en-us/graph/onenote-note-tags
+ */
+const CHECK_BOX_TAGS = new Set([
+	'to-do', 'to-do-priority-1', 'to-do-priority-2',
+	'discuss-with-person-a', 'discuss-with-person-b', 'discuss-with-manager',
+	'schedule-meeting', 'call-back', 'client-request',
+]);
+
+/** Elements that cannot hold text, of those a OneNote page may tag. */
+const VOID_ELEMENTS = new Set(['img', 'br', 'hr', 'input']);
+
+/**
+ * Turns OneNote's tags into tasks and Obsidian tags.
+ *
+ * A tag with a check box becomes a task, done when it is completed; one other
+ * than the plain to-do also keeps its name as a tag, so a call back stays
+ * recognizable. Every other tag becomes an Obsidian tag. One element can
+ * carry several tags, separated by commas.
+ *
+ *   to-do                       →  - [ ] text
+ *   call-back:completed         →  - [x] text #call-back
+ *   to-do,important             →  - [ ] text #important
+ *   idea, question              →  text #idea #question
+ */
 export function convertTags(pageElement: HTMLElement): string {
 	const tagElements = Array.from(pageElement.querySelectorAll('[data-tag]'));
 
 	for (const element of tagElements) {
-		// If a to-do tag, then convert it into a Markdown task list
-		if (element.getAttribute('data-tag')?.contains('to-do')) {
-			const isChecked = element.getAttribute('data-tag') === 'to-do:completed';
-			const check = isChecked ? '[x]' : '[ ]';
+		const tags = (element.getAttribute('data-tag') ?? '').split(',').map(tag => tag.trim()).filter(Boolean);
+		// An image holds nothing, so its checkbox goes in front of it and its tags behind
+		const holdsText = !VOID_ELEMENTS.has(element.tagName.toLowerCase());
+		const prepend = (text: string) => holdsText ? element.prepend(text) : element.before(text);
+		const append = (text: string) => holdsText ? element.append(text) : element.after(text);
+
+		const checkBoxes = tags.filter(tag => CHECK_BOX_TAGS.has(tag.split(':')[0]));
+		if (checkBoxes.length > 0) {
+			const done = checkBoxes.every(tag => tag.endsWith(':completed'));
 			// A list writes the bullet or the number itself, so a to-do that
 			// starts one of its items brings only the checkbox. Anywhere else
 			// there is no list to belong to, and it brings a bullet of its own.
 			const bullet = startsListItem(element) ? '' : '- ';
-			// Prepend a text node so any nested elements (e.g. an image marked as TO-DO) are preserved
-			element.prepend(`${bullet}${check} `);
+			// Prepend a text node so any nested elements are preserved
+			prepend(`${bullet}${done ? '[x]' : '[ ]'} `);
 		}
+
 		// All other OneNote tags are already in the Obsidian tag format ;)
-		else {
-			const tags = element.getAttribute('data-tag')?.split(',');
-			tags?.forEach((tag) => {
-				element.append(` #${tag.replace(':', '-')} `);
-			});
+		for (const tag of tags) {
+			const shape = tag.split(':')[0];
+			if (shape === 'to-do') continue;
+			append(` #${CHECK_BOX_TAGS.has(shape) ? shape : tag.replace(':', '-')} `);
 		}
 	}
 	return pageElement.outerHTML;
@@ -214,12 +418,12 @@ export function combineCodeBlocksAsNecessary(pageElement: HTMLElement): void {
 }
 
 // Convert OneNote styled elements to valid HTML for proper htmlToMarkdown conversion
-export function styledElementToHTML(pageElement: HTMLElement): void {
-	// Map styles to their elements
+export function styledElementToHTML(pageElement: HTMLElement, inlineHTML?: InlineHTML): void {
+	// Map styles to their elements. Underline and font colour have no
+	// Markdown syntax; they are kept as inline HTML through `inlineHTML`.
 	const styleMap: { [key: string]: keyof HTMLElementTagNameMap } = {
 		'font-weight:bold': 'b',
 		'font-style:italic': 'i',
-		'text-decoration:underline': 'u',
 		'text-decoration:line-through': 's',
 		'background-color': 'mark',
 	};
@@ -270,16 +474,40 @@ export function styledElementToHTML(pageElement: HTMLElement): void {
 			}
 			else {
 				const style = element.getAttribute('style') || '';
-				const matchingStyle = Object.keys(styleMap).find(key => style.includes(key));
-				if (matchingStyle) {
-					const newElementTag = styleMap[matchingStyle];
-					const newElement = createEl(newElementTag);
-					newElement.append(...Array.from(element.childNodes));
-					element.replaceWith(newElement);
+				const inCode = element.closest('pre, code') !== null;
+				let content: Element = element;
+				// An element can be bold and highlighted at once, so every
+				// matching style gets its own element, nested in map order.
+				const matchingStyles = Object.keys(styleMap).filter(key => style.includes(key)
+					&& !(key === 'background-color' && isNeutralColor(cssValue(style, 'background-color') ?? '')));
+				if (matchingStyles.length > 0) {
+					const outer = createEl(styleMap[matchingStyles[0]]);
+					content = outer;
+					for (const key of matchingStyles.slice(1)) content = content.appendChild(createEl(styleMap[key]));
+					content.append(...Array.from(element.childNodes));
+					element.replaceWith(outer);
+				}
+				if (inlineHTML && !inCode) {
+					if (/text-decoration:[^;]*underline/.test(style)) inlineHTML.wrap(content, '<u>', '</u>');
+					const color = cssValue(style, 'color');
+					if (color && !isNeutralColor(color)) inlineHTML.wrap(content, `<span style="color:${color}">`, '</span>');
 				}
 			}
 		}
 	});
+}
+
+// OneNote writes an empty line between list items as a <br /> directly inside
+// the list. Markdown has no place for it there, and the item after it would
+// end up on the same line as the one before:
+//
+//	<ul>
+//		<li><span data-tag="to-do">First</span></li>
+//		<br />
+//		<li><p data-tag="to-do:completed">Second</p></li>
+//	</ul>
+export function removeBreaksBetweenListItems(element: HTMLElement): void {
+	element.querySelectorAll('ul > br, ol > br').forEach(br => br.remove());
 }
 
 // OneNote wraps list items in an extra, marginless paragraph. Remove these
