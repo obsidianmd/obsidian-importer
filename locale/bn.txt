@@ -1762,6 +1762,10 @@ translation=সেকশন পঠন হচ্ছে…
 original=No sections found in this file.
 translation=এই ফাইলে কোনো সেকশন পাওয়া যায়নি।
 
+[importer.onenote-file.msg-renamed]
+original=Imported "{{title}}" as "{{name}}".
+translation=
+
 [importer.onenote-file.msg-pick-file-first]
 original=Choose a OneNote file first.
 translation=প্রথমে একটি OneNote ফাইল নির্বাচন করুন।

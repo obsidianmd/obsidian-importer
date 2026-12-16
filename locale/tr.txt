@@ -1762,6 +1762,10 @@ translation=Bölümler okunuyor…
 original=No sections found in this file.
 translation=Bu dosyada bölüm bulunamadı.
 
+[importer.onenote-file.msg-renamed]
+original=Imported "{{title}}" as "{{name}}".
+translation=
+
 [importer.onenote-file.msg-pick-file-first]
 original=Choose a OneNote file first.
 translation=Önce bir OneNote dosyası seçin.

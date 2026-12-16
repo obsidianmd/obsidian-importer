@@ -1762,6 +1762,10 @@ translation=Membaca bagian…
 original=No sections found in this file.
 translation=Tidak ada bagian yang ditemukan dalam file ini.
 
+[importer.onenote-file.msg-renamed]
+original=Imported "{{title}}" as "{{name}}".
+translation=
+
 [importer.onenote-file.msg-pick-file-first]
 original=Choose a OneNote file first.
 translation=Pilih file OneNote terlebih dahulu.

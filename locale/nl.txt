@@ -1762,6 +1762,10 @@ translation=Secties worden gelezen…
 original=No sections found in this file.
 translation=Geen secties gevonden in dit bestand.
 
+[importer.onenote-file.msg-renamed]
+original=Imported "{{title}}" as "{{name}}".
+translation=
+
 [importer.onenote-file.msg-pick-file-first]
 original=Choose a OneNote file first.
 translation=Kies eerst een OneNote-bestand.
