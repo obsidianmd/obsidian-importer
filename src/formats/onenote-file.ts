@@ -374,7 +374,7 @@ export class OneNoteFileImporter extends FormatImporter {
 			});
 
 			if (written) {
-				ctx.reportNoteSuccess(title || file.basename);
+				ctx.reportNoteSuccess(title.trim() ? title : file.basename);
 				if (title.trim() && changed) {
 					ctx.reportMessage(i18n.importer.onenoteFile.msgRenamed({ title, name: file.name }));
 				}

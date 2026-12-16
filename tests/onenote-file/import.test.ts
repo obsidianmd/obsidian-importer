@@ -142,6 +142,10 @@ test('a custom note title alone does not add a heading or a rename entry', async
 	assert.equal(await read('Plain (OneNote).md'), 'Text');
 	assert.equal(await read('Spaced (OneNote).md'), 'Text');
 	assert.deepEqual(ctx.log, []);
+	const preview = await importer['renderTemplatePreview']('{{content}}', {
+		title: 'Plain', path: 'Section/Plain.md', content: 'Text', variables: { title: 'Plain' },
+	});
+	assert.equal(preview.content.trim(), 'Text');
 });
 
 test('skipping an existing note does not report a rename', async () => {
