@@ -8,7 +8,7 @@ Templates use the shared Knap language and the same [variable syntax](https://ob
 
 Before previewing or writing any imported Markdown note, Importer enforces Obsidian's built-in list types for `tags`, `aliases`, and `cssclasses`. This applies both to importer-generated frontmatter and properties produced by a custom template. Empty properties stay empty. Populated tags and CSS classes split on spaces or commas; aliases split on commas or newlines; leading `#` characters are removed from tags. A bracketed list can preserve a comma inside an alias, for example `["Doe, John", "John Doe"]`.
 
-OneNote file imports can shorten or change page titles to fit filename restrictions. The default template keeps the original page title as a heading when the filename differs or the page has no body. The import log lists changed names. In a custom note template, include `{{title}}` to keep the title.
+OneNote file imports can shorten or change page titles to fit filename restrictions. The default template keeps the original page title as a heading when the filename differs or the page has no body. The import log lists changed names. In a custom note template, include `{{source.title}}` to keep the original page title.
 
 CSV generates a template from its headers. Each header becomes a variable and, by default, a frontmatter property. Its first row is used for the preview. The generated template uses bracket notation so punctuation in a header is safe, for example `{{source["Project: status"]}}`. It uses the shared `yaml` filter to serialize each cell as a YAML scalar, for example `Status: {{source["Status"] | yaml}}`. **Note title** and **Note location** are configured on this same template page and use Knap syntax, including filters and logic.
 
@@ -50,6 +50,7 @@ For example, a source property named `content` is available as `{{source.content
 | CSV | Every CSV column, addressed by its column header or generated column name. |
 | Google Keep | `isArchived`, `isPinned`, `isTrashed`, `color`, `labels`, `sharees`, and `annotations`. The source title remains available as `source.title`; labels are exposed as an array of names. |
 | HTML | `author`, `contentHtml`, `description`, `domain`, `favicon`, `fullHtml`, `image`, `language`, `published`, `site`, `url`, and `words`, plus extractor-specific values returned by Defuddle. |
+| OneNote file | The page title before filename changes is available as `source.title`. |
 
 ## Examples
 

@@ -1818,7 +1818,7 @@ export abstract class FormatImporter {
 		return variables;
 	}
 
-	private async readTemplate(): Promise<string | null> {
+	protected async readTemplate(): Promise<string | null> {
 		if (this.inlineTemplate !== null) return this.inlineTemplate;
 		const configured = this.templatePath.trim();
 		if (!configured) return null;

@@ -89,15 +89,41 @@ test('a title that just fits the Windows budget leaves the body and log alone', 
 test('characters removed from the filename survive in the note and import log', async () => {
 	const { write, read, ctx } = await setup();
 	await write('Distance: ds^2', 'Example');
-	assert.equal(await read('Distance ds2.md'), '# Distance: ds^2\n\nExample');
+	assert.equal(await read('Distance ds2.md'), '# Distance: ds\\^2\n\nExample');
 	assert.deepEqual(ctx.log, [{ outcome: 'message', name: 'Imported "Distance: ds^2" as "Distance ds2.md".' }]);
 });
 
-test('a custom template gets the original title and an unmodified body', async () => {
+test('a custom template with a custom note title gets the page title from source.title', async () => {
 	const { importer, write, read } = await setup();
-	importer['inlineTemplate'] = 'Title = {{title}}\n\n{{content}}';
+	importer['inlineTemplate'] = 'Original = {{source.title}}\n\n{{content}}';
+	importer.noteTitleTemplate = 'Fixed';
 	await write('Distance: ds^2', 'Example');
-	assert.equal(await read('Distance ds2.md'), 'Title = Distance: ds^2\n\nExample');
+	assert.equal(await read('Fixed.md'), 'Original = Distance: ds^2\n\nExample');
+});
+
+test('a selected template file containing only {{content}} keeps the heading', async () => {
+	const { importer, write, read, vault } = await setup();
+	await vault.create('Content only.md', '{{content}}');
+	importer.templatePath = 'Content only.md';
+	importer['inlineTemplate'] = '{{content}}';
+	await write('ds^2: x');
+	assert.equal(await read('ds2 x.md'), '# ds\\^2: x');
+});
+
+test('the note title expression still receives the sanitized title, so Update finds earlier imports', async () => {
+	const { importer, write, ctx, vault } = await setup();
+	const existing = await vault.create('Section/ds2 x.md', 'Local');
+	importer.noteTitleTemplate = '{{title | replace:":":" plus"}}';
+	await write('ds^2: x');
+	assert.deepEqual(vault.getMarkdownFiles().map(file => file.path), ['Section/ds2 x.md']);
+	assert.notEqual(await vault.read(existing), 'Local');
+	assert.equal(ctx.notes, 1);
+});
+
+test('the heading shows Markdown characters in the title literally', async () => {
+	const { write, read } = await setup();
+	await write('#######');
+	assert.equal(await read('Untitled.md'), '# \\#\\#\\#\\#\\#\\#\\#');
 });
 
 test('skipping an existing note does not report a rename', async () => {
@@ -133,7 +159,7 @@ test('preview and import keep a title-only page from a OneNote file', async () =
 	assert.equal(sample.content.trim(), '');
 	const preview = await importer['renderTemplatePreview']('{{content}}', sample);
 	await importer.import(ctx);
-	assert.equal(await read('ds2 x.md'), '# ds^2: x');
+	assert.equal(await read('ds2 x.md'), '# ds\\^2: x');
 	assert.equal(preview.content.trim(), (await importer.vault.read(importer.vault.getMarkdownFiles()[0])).trim());
-	assert.equal(sample.title, title);
+	assert.equal(sample.variables?.title, title);
 });
