@@ -25,13 +25,20 @@ const REASONS: Record<OneNoteErrorKind, () => string> = {
 	limit: () => i18n.importer.onenoteFile.reasonTooLarge(),
 };
 
-// The default template has nowhere else to keep a title missing from the filename.
-function pageContent(title: string, basename: string, markdown: string): string {
-	if (!title.trim() || (markdown.trim() && title === basename)) return markdown;
+// True when Importer, not the Note title template, changed the page title for its filename.
+function renamed(title: string, configured: string, basename: string): boolean {
+	return title.trim() !== sanitizeFileName(title) || configured !== basename;
+}
 
-	// Escape Markdown and Obsidian syntax so the heading shows the title as written.
-	const heading = `# ${title.replace(/[\\`*_[\]<#~=$%^&]/g, '\\$&')}`;
-	return markdown.trim() ? `${heading}\n\n${markdown}` : heading;
+// The default template has nowhere else to keep a title missing from the filename.
+function pageContent(title: string, changed: boolean, markdown: string): string {
+	if (!title.trim() || (markdown.trim() && !changed)) return markdown;
+
+	const text = title.replace(/\s+/g, ' ').trim()
+		.replace(/[\\`*_[\]<>]/g, '\\$&')
+		// A final run of # would close the heading instead of showing.
+		.replace(/(^| )#(#*)$/, '$1\\#$2');
+	return markdown.trim() ? `# ${text}\n\n${markdown}` : `# ${text}`;
 }
 
 // A custom template controls where (and whether) to include the page title.
@@ -225,7 +232,8 @@ export class OneNoteFileImporter extends FormatImporter {
 		const title = sample.variables?.title;
 		if (!preview.path || typeof title !== 'string' || !isDefaultTemplate(template)) return preview;
 
-		const content = pageContent(title, parseFilePath(preview.path).basename, sample.content);
+		const changed = renamed(title, preview.label ?? sample.title, parseFilePath(preview.path).basename);
+		const content = pageContent(title, changed, sample.content);
 		return content === sample.content ? preview
 			: await super.renderTemplatePreview(template, { ...sample, content }, titleTemplate);
 	}
@@ -343,6 +351,7 @@ export class OneNoteFileImporter extends FormatImporter {
 			const disposition = this.preflightNote(ctx, planned, page.lastModifiedUtc?.getTime());
 			const plannedTitle = parseFilePath(planned.targetPath).basename;
 			if (leavesTheNoteAlone(disposition)) return plannedTitle;
+			const changed = renamed(title, planned.title, plannedTitle);
 
 			const notePath = planned.targetPath;
 			const converted = await convertPage(page, {
@@ -354,7 +363,7 @@ export class OneNoteFileImporter extends FormatImporter {
 			});
 
 			const content = isDefaultTemplate(await this.readTemplate())
-				? pageContent(title, plannedTitle, converted.markdown)
+				? pageContent(title, changed, converted.markdown)
 				: converted.markdown;
 			const { written, file } = await this.writePlannedNote(ctx, planned, content, {
 				templateVariables,
@@ -366,14 +375,14 @@ export class OneNoteFileImporter extends FormatImporter {
 
 			if (written) {
 				ctx.reportNoteSuccess(title || file.basename);
-				if (title.trim() && title !== file.basename) {
+				if (title.trim() && changed) {
 					ctx.reportMessage(i18n.importer.onenoteFile.msgRenamed({ title, name: file.name }));
 				}
 			}
 			return plannedTitle;
 		}
 		catch (error) {
-			ctx.reportFailed(title || sanitizeFileName(title), error);
+			ctx.reportFailed(title.trim() ? title : sanitizeFileName(title), error);
 			return undefined;
 		}
 	}

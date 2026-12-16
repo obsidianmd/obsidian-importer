@@ -89,7 +89,7 @@ test('a title that just fits the Windows budget leaves the body and log alone', 
 test('characters removed from the filename survive in the note and import log', async () => {
 	const { write, read, ctx } = await setup();
 	await write('Distance: ds^2', 'Example');
-	assert.equal(await read('Distance ds2.md'), '# Distance: ds\\^2\n\nExample');
+	assert.equal(await read('Distance ds2.md'), '# Distance: ds^2\n\nExample');
 	assert.deepEqual(ctx.log, [{ outcome: 'message', name: 'Imported "Distance: ds^2" as "Distance ds2.md".' }]);
 });
 
@@ -105,9 +105,8 @@ test('a selected template file containing only {{content}} keeps the heading', a
 	const { importer, write, read, vault } = await setup();
 	await vault.create('Content only.md', '{{content}}');
 	importer.templatePath = 'Content only.md';
-	importer['inlineTemplate'] = '{{content}}';
 	await write('ds^2: x');
-	assert.equal(await read('ds2 x.md'), '# ds\\^2: x');
+	assert.equal(await read('ds2 x.md'), '# ds^2: x');
 });
 
 test('the note title expression still receives the sanitized title, so Update finds earlier imports', async () => {
@@ -123,7 +122,26 @@ test('the note title expression still receives the sanitized title, so Update fi
 test('the heading shows Markdown characters in the title literally', async () => {
 	const { write, read } = await setup();
 	await write('#######');
-	assert.equal(await read('Untitled.md'), '# \\#\\#\\#\\#\\#\\#\\#');
+	assert.equal(await read('Untitled.md'), '# \\#######');
+	await write('Project *Roadmap* #');
+	assert.equal(await read('Project Roadmap.md'), '# Project \\*Roadmap\\* \\#');
+});
+
+test('the heading leaves other punctuation unescaped and keeps a multi-line title on one line', async () => {
+	const { write, vault } = await setup();
+	for (const title of ['R&D 50% C# notes: x^2 = 3', 'Line one\nLine two']) await write(title);
+	const bodies = await Promise.all(vault.getMarkdownFiles().map(async file => parseFrontMatterBlock(await vault.read(file))?.body.trim()));
+	assert.deepEqual(bodies, ['# R&D 50% C# notes: x^2 = 3', '# Line one Line two']);
+});
+
+test('a custom note title alone does not add a heading or a rename entry', async () => {
+	const { importer, write, read, ctx } = await setup();
+	importer.noteTitleTemplate = '{{title}} (OneNote)';
+	await write('Plain', 'Text');
+	await write(' Spaced ', 'Text');
+	assert.equal(await read('Plain (OneNote).md'), 'Text');
+	assert.equal(await read('Spaced (OneNote).md'), 'Text');
+	assert.deepEqual(ctx.log, []);
 });
 
 test('skipping an existing note does not report a rename', async () => {
@@ -159,7 +177,7 @@ test('preview and import keep a title-only page from a OneNote file', async () =
 	assert.equal(sample.content.trim(), '');
 	const preview = await importer['renderTemplatePreview']('{{content}}', sample);
 	await importer.import(ctx);
-	assert.equal(await read('ds2 x.md'), '# ds\\^2: x');
+	assert.equal(await read('ds2 x.md'), '# ds^2: x');
 	assert.equal(preview.content.trim(), (await importer.vault.read(importer.vault.getMarkdownFiles()[0])).trim());
 	assert.equal(sample.variables?.title, title);
 });
