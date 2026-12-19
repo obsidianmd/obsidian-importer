@@ -1762,6 +1762,10 @@ translation=Načítavanie sekcií…
 original=No sections found in this file.
 translation=V tomto súbore sa nenašli žiadne sekcie.
 
+[importer.onenote-file.msg-renamed]
+original=Imported "{{title}}" as "{{name}}".
+translation=
+
 [importer.onenote-file.msg-pick-file-first]
 original=Choose a OneNote file first.
 translation=Najprv zvoľte súbor OneNote.

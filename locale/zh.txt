@@ -1762,6 +1762,10 @@ translation=正在读取分区…
 original=No sections found in this file.
 translation=此文件中未找到任何分区。
 
+[importer.onenote-file.msg-renamed]
+original=Imported "{{title}}" as "{{name}}".
+translation=
+
 [importer.onenote-file.msg-pick-file-first]
 original=Choose a OneNote file first.
 translation=请先选择一个 OneNote 文件。

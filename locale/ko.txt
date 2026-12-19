@@ -1762,6 +1762,10 @@ translation=섹션을 읽는 중…
 original=No sections found in this file.
 translation=이 파일에서 섹션을 찾을 수 없어요.
 
+[importer.onenote-file.msg-renamed]
+original=Imported "{{title}}" as "{{name}}".
+translation=
+
 [importer.onenote-file.msg-pick-file-first]
 original=Choose a OneNote file first.
 translation=먼저 OneNote 파일을 선택하세요.

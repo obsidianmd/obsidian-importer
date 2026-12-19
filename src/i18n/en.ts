@@ -529,6 +529,7 @@ export const en = {
 			descSections: 'Choose which sections to import.',
 			msgLoadingSections: 'Reading sections…',
 			msgNoSections: 'No sections found in this file.',
+			msgRenamed: 'Imported "{{title}}" as "{{name}}".',
 			msgPickFileFirst: 'Choose a OneNote file first.',
 			statusReadingSection: 'Reading {{name}}',
 			statusImportingSection: 'Importing {{name}} ({{index}} of {{total}})',
