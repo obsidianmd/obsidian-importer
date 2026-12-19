@@ -36,7 +36,8 @@ const addMediaReference = (content: string, resourceHashes: Record<string, Resou
 	const { fileName, src } = entry;
 	let updatedContent: string;
 	const replace = `<en-media ([^>]*)hash="${hash}".([^>]*)>`;
-	const re = new RegExp(replace, 'g');
+	// Evernote may write en-media hashes in uppercase; md5() returns lowercase.
+	const re = new RegExp(replace, 'gi');
 	const matchedElements = content.match(re);
 
 	const mediaType = matchedElements && matchedElements.length > 0 && matchedElements[0].split('type=');
