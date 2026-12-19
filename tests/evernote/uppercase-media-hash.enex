@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE en-export SYSTEM "http://xml.evernote.com/pub/evernote-export4.dtd">
+<en-export export-date="20260101T000000Z" application="Evernote" version="11.0">
+<note>
+<title>Scanned PDF with an uppercase hash</title>
+<created>20160111T042056Z</created>
+<updated>20160111T042056Z</updated>
+<note-attributes><source>scan.document</source></note-attributes>
+<content><![CDATA[<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd"><en-note><div style="display:none"> </div>
+<en-media hash="74EDAE9C1B18FC51CA8EE3CF70E4DD77" type="application/pdf" />
+</en-note>]]></content>
+<resource><data encoding="base64">
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq
+CjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq
+CjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIg
+NzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAw
+IFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNl
+Rm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTUyID4+CnN0cmVh
+bQpCVCAvRjEgMjQgVGYgNzIgNzIwIFRkIChIZWxsbyB3b3JsZC4pIFRqIEVUCkJUIC9GMSAxMiBU
+ZiA3MiA2OTAgVGQgKFRoaXMgaXMgYSBzYW1wbGUgYXR0YWNobWVudCBmaWxlLiBJdCBzaG91bGQg
+YmUgdmlzaWJsZSB3aXRoaW4gdGhlIHRlc3Qgbm90ZS4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoK
+eHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAw
+NTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAw
+MDAzMTEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJl
+Zgo1MTMKJSVFT0YK
+</data><mime>application/pdf</mime>
+<resource-attributes><file-name></file-name></resource-attributes></resource>
+</note>
+<note>
+<title>Image with an uppercase hash</title>
+<created>20160111T042056Z</created>
+<updated>20160111T042056Z</updated>
+<content><![CDATA[<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd"><en-note><div>Before the image.</div><en-media hash="5FAE300A506D0728745732C6A6BC4E81" type="image/png" width="1" /><div>After the image.</div></en-note>]]></content>
+<resource><data encoding="base64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8//8/AwAFAAEKLrTnAAAAAElFTkSuQmCC</data><mime>image/png</mime>
+<resource-attributes><file-name>dot.png</file-name></resource-attributes></resource>
+</note>
+</en-export>
