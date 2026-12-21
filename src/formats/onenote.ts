@@ -671,8 +671,22 @@ export class OneNoteImporter extends FormatImporter {
 		}
 
 		progress.status(i18n.importer.onenote.statusFinding());
-		const queue = await this.readSelectedPages(progress);
+		const emptySections: OneNoteTreeNode[] = [];
+		const queue = await this.readSelectedPages(progress, emptySections);
 		if (await progress.shouldStop()) return;
+
+		for (const section of emptySections) {
+			if (await progress.shouldStop()) return;
+			const sectionPath = this.getEntityPathNoParent(section.id, outputFolder.name);
+			if (!sectionPath) continue;
+
+			try {
+				await this.createFolders(normalizePath(sectionPath));
+			}
+			catch (e) {
+				progress.reportFailed(section.title, e);
+			}
+		}
 
 		const progressTotal = queue.length;
 		progress.status(i18n.importer.onenote.statusImportingNotes({
@@ -786,7 +800,7 @@ export class OneNoteImporter extends FormatImporter {
 	}
 
 	/** Read every selected page list before importing so the total stays fixed. */
-	private async readSelectedPages(progress: ImportContext): Promise<OnenotePage[]> {
+	private async readSelectedPages(progress: ImportContext, emptySections: OneNoteTreeNode[]): Promise<OnenotePage[]> {
 		const queue: OnenotePage[] = [];
 
 		const sections = this.selectedSections;
@@ -809,7 +823,10 @@ export class OneNoteImporter extends FormatImporter {
 				}
 			}
 
-			if (!pages.length) continue;
+			if (!pages.length) {
+				emptySections.push(section);
+				continue;
+			}
 
 			this.insertPagesToSection(pages, section.id);
 			queue.push(...pages);
