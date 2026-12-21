@@ -87,9 +87,11 @@ export function prepareHtmlDocument(htmlContent: string, {
 
 	const url = baseUrl ?? new URL('https://localhost/');
 	const sourceUrl = extractionUrl(dom, url);
-	const original = dom.outerHTML;
+	const fullHtml = dom.outerHTML;
 	const originalTitle = dom.ownerDocument?.querySelector('title')?.textContent?.trim() ?? '';
 	const headings = headingFragments(dom);
+	const blockIds = addLinkedBlockIds(dom, url, headings);
+	const original = dom.outerHTML;
 	const tables = dom.findAll('table').map(table => table.cloneNode(true) as Element);
 	const figures = dom.findAll('figure').map(figure => figure.cloneNode(true) as Element);
 	const references = protectReferences(dom);
@@ -97,7 +99,7 @@ export function prepareHtmlDocument(htmlContent: string, {
 	try {
 		const result = extractWithDefuddle(dom, sourceUrl);
 		const extracted = extractMainContent
-			? restoreContent(result.content, references, ids, url, headings, resolveFragment, tables, figures)
+			? restoreContent(result.content, references, ids, url, headings, resolveFragment, tables, figures, blockIds)
 			: null;
 		const content = extracted?.usable
 			? extracted.content
@@ -113,7 +115,7 @@ export function prepareHtmlDocument(htmlContent: string, {
 				description: result.description,
 				domain: result.domain,
 				favicon: result.favicon,
-				fullHtml: original,
+				fullHtml,
 				image: result.image,
 				language: result.language,
 				published: result.published,
@@ -130,7 +132,7 @@ export function prepareHtmlDocument(htmlContent: string, {
 		return {
 			content,
 			title: originalTitle,
-			variables: { title: originalTitle, contentHtml: content, fullHtml: original, url: sourceUrl.href },
+			variables: { title: originalTitle, contentHtml: content, fullHtml, url: sourceUrl.href },
 		};
 	}
 }
@@ -284,6 +286,7 @@ function restoreContent(
 	resolveFragment?: (href: string) => string | null,
 	originalTables: Element[] = [],
 	originalFigures: Element[] = [],
+	blockIds: string[] = [],
 ): { content: string, usable: boolean } | null {
 	const dom = parseHTML(content);
 	restoreSelectedTables(dom, originalTables);
@@ -311,6 +314,7 @@ function restoreContent(
 		const replacement = localHeadingFragment(href, page, headings) ?? resolveFragment?.(href);
 		if (replacement) link.setAttribute('href', replacement);
 	}
+	removeUnlinkedBlockIds(dom, blockIds);
 
 	const body = dom.querySelector('body') ?? dom;
 	return {
@@ -391,25 +395,112 @@ function localHeadingFragment(href: string, page: URL, headings: Map<string, str
 	}
 }
 
-function localHeadingText(href: string, page: URL, headings: Map<string, string>): string | null {
+/**
+ * Obsidian links to a heading or a block ID, not to an HTML anchor, so end each
+ * linked block in an ID, e.g. `<p><a name="note1"></a>Text</p>` becomes `Text ^note1`.
+ */
+function addLinkedBlockIds(dom: Element, page: URL, headings: Map<string, string>): string[] {
+	const targets = new Map<string, Element>();
+	for (const el of dom.findAll('[id], a[name]')) {
+		for (const key of [el.getAttribute('id'), el.getAttribute('name')]) {
+			if (key && !targets.has(key)) targets.set(key, el);
+		}
+	}
+
+	const used = new Set(Array.from(
+		(dom.textContent ?? '').matchAll(/(?:^|\s)\^([A-Za-z\d-]+)(?=\s|$)/gu), match => match[1].toLowerCase()));
+	const blockIds = new Map<Element, string>();
+
+	for (const link of dom.findAll('a[href]')) {
+		const fragment = localFragment(link.getAttribute('href') ?? '', page);
+		if (!fragment || headings.has(fragment)) continue;
+
+		const target = targets.get(fragment);
+		const block = target && linkableBlock(target);
+		if (!block) continue;
+
+		let blockId = blockIds.get(block);
+		if (!blockId) {
+			const base = fragment.replace(/[^A-Za-z\d]+/gu, '-').replace(/^-|-$/gu, '') || 'block';
+			blockId = base;
+			for (let i = 2; used.has(blockId.toLowerCase()); i++) blockId = `${base}-${i}`;
+
+			used.add(blockId.toLowerCase());
+			blockIds.set(block, blockId);
+			appendBlockId(block, blockId);
+		}
+		link.setAttribute('href', `#^${blockId}`);
+	}
+	return [...blockIds.values()];
+}
+
+/** Defuddle drops some links and rewrites footnote ones, leaving IDs nothing points to. */
+function removeUnlinkedBlockIds(dom: Element, blockIds: string[]): void {
+	const linked = new Set(dom.findAll('a[href]').map(link => link.getAttribute('href')));
+	const unlinked = blockIds.filter(blockId => !linked.has(`#^${blockId}`));
+	if (!unlinked.length) return;
+
+	const marker = new RegExp(`\\s?\\^(?:${unlinked.join('|')})(?![A-Za-z\\d-])`, 'gu');
+	const strip = (node: Node) => {
+		if (node.nodeType === 3) node.nodeValue = (node.nodeValue ?? '').replace(marker, '');
+		else node.childNodes.forEach(strip);
+	};
+	strip(dom);
+}
+
+/** Obsidian cannot link to part of a table or quote, only to the whole of it. */
+function linkableBlock(target: Element): Element | null {
+	if (target.closest('h1, h2, h3, h4, h5, h6')) return null;
+
+	let whole = target.closest('table, blockquote');
+	for (let outer = whole; outer; outer = outer.parentElement?.closest('table, blockquote') ?? null) whole = outer;
+	return whole ?? target.closest('p, li, dt, dd');
+}
+
+function appendBlockId(block: Element, blockId: string): void {
+	if (block.matches('table, blockquote')) {
+		block.after(createEl('p', { text: `^${blockId}` }));
+		return;
+	}
+
+	// A list item's ID belongs on its own line, not after the list nested in it.
+	const child = Array.from(block.children).find(el => el.matches('p, ul, ol, table, blockquote, pre, div'));
+	const marker = ` ^${blockId}`;
+	if (child?.matches('p')) child.append(marker);
+	else if (child) child.before(marker);
+	else block.append(marker);
+}
+
+function localFragment(href: string, page: URL): string | null {
 	try {
 		const target = new URL(href, page);
 		if (target.origin !== page.origin || target.pathname !== page.pathname || target.search !== page.search
 			|| !target.hash) return null;
 
-		return headings.get(safeDecode(target.hash.slice(1))) ?? null;
+		return safeDecode(target.hash.slice(1));
 	}
 	catch {
 		return null;
 	}
 }
 
+function localHeadingText(href: string, page: URL, headings: Map<string, string>): string | null {
+	const fragment = localFragment(href, page);
+	return fragment === null ? null : headings.get(fragment) ?? null;
+}
+
 function headingFragments(dom: Element): Map<string, string> {
 	const headings = new Map<string, string>();
-	for (const heading of dom.findAll('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]')) {
-		const id = heading.getAttribute('id');
+	for (const heading of dom.findAll('h1, h2, h3, h4, h5, h6')) {
 		const text = heading.textContent?.trim().replace(/\s+/g, ' ');
-		if (id && text) headings.set(id, text);
+		if (!text) continue;
+
+		// Word processors put the anchor inside, e.g. `<h1><a name="_Toc1"></a>Intro</h1>`.
+		for (const el of [heading, ...heading.findAll('a[id], a[name]')]) {
+			for (const key of [el.getAttribute('id'), el.getAttribute('name')]) {
+				if (key) headings.set(key, text);
+			}
+		}
 	}
 	return headings;
 }

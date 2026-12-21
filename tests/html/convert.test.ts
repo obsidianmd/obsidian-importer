@@ -152,6 +152,73 @@ test('rewrites heading IDs to the heading anchors Obsidian resolves', async () =
 	assert.match(markdown, /\[Lexical analysis\]\(#1\.1%20-%20Lexical%20Analysis\)/);
 });
 
+test('links a table of contents to headings that hold a named anchor', async () => {
+	const { markdown } = await convertHtmlDocument(`
+		<html><head><title>A book</title></head><body>
+			<p><a href="#__RefHeading___Toc1">First part</a> <a href="#_Toc2">Second part</a></p>
+			<h1><a name="__RefHeading___Toc1"></a>First part</h1><p>Text.</p>
+			<h2><a name="_Toc2">Second part</a></h2><p>More text.</p>
+		</body></html>
+	`, { resolveAttachment: async () => null });
+
+	assert.match(markdown, /\[First part\]\(#First%20part\) \[Second part\]\(#Second%20part\)/);
+});
+
+test('links footnotes both ways through block IDs', async () => {
+	const { markdown } = await convertHtmlDocument(`
+		<html><head><title>Notes</title></head><body>
+			<p>Claim text <a class="sdfootnoteanc" name="sdfootnote2anc" href="#sdfootnote2sym"><sup>2</sup></a>.</p>
+			<div id="sdfootnote2"><p class="sdfootnote"><a class="sdfootnotesym" name="sdfootnote2sym" href="#sdfootnote2anc">2</a> This is footnote two.</p></div>
+		</body></html>
+	`, { resolveAttachment: async () => null });
+
+	assert.match(markdown, /^Claim text .*\(#\^sdfootnote2sym\).* \^sdfootnote2anc$/m);
+	assert.match(markdown, /^\[2\]\(#\^sdfootnote2anc\) This is footnote two\. \^sdfootnote2sym$/m);
+});
+
+test('puts a block ID where Obsidian reads it in lists, tables and quotes', async () => {
+	const { markdown } = await convertHtmlDocument(`
+		<html><head><title>Blocks</title></head><body>
+			<p>See <a href="#item">item</a>, <a href="#cell">cell</a>, <a href="#said">quote</a>.</p>
+			<ul><li id="item">Parent<ul><li>Child</li></ul></li></ul>
+			<table><tr><th>Name</th></tr><tr><td id="cell">Value</td></tr></table>
+			<blockquote><p>One.</p><p id="said">Two.</p></blockquote>
+			<p>The end.</p>
+		</body></html>
+	`, { resolveAttachment: async () => null });
+
+	assert.match(markdown, /\[item\]\(#\^item\), \[cell\]\(#\^cell\), \[quote\]\(#\^said\)/);
+	assert.match(markdown, /^- Parent \^item\n\s+- Child$/m);
+	assert.match(markdown, /^\|Value\|\n\n\^cell\n\n/m);
+	assert.match(markdown, /^> Two\.\n\n\^said\n\n/m);
+});
+
+test('leaves no block ID behind when extraction rewrites the footnote links', async () => {
+	const { markdown } = await convertHtmlDocument(`
+		<html><head><title>Cats</title></head><body><main>
+			<p>Cats are animals that people keep.<sup id="cite_ref-1" class="reference"><a href="#cite_note-1">[1]</a></sup></p>
+			<ol class="references"><li id="cite_note-1"><a href="#cite_ref-1">^</a> <span>Smith 2001.</span></li></ol>
+		</main></body></html>
+	`, { resolveAttachment: async () => null });
+
+	assert.match(markdown, /Smith 2001\./);
+	assert.doesNotMatch(markdown, /\^cite/);
+});
+
+test('keeps block IDs unique', async () => {
+	const { markdown } = await convertHtmlDocument(`
+		<html><head><title>Refs</title></head><body>
+			<p><a href="#a1">1</a> <a href="#a2">2</a> <a href="#foo_bar">3</a> <a href="#foo-bar">4</a></p>
+			<p><a name="a1"></a><a name="a2"></a>Shared.</p>
+			<p id="foo_bar">First.</p>
+			<p id="foo-bar">Second.</p>
+		</body></html>
+	`, { resolveAttachment: async () => null });
+
+	assert.match(markdown, /\[1\]\(#\^a1\) \[2\]\(#\^a1\) \[3\]\(#\^foo-bar\) \[4\]\(#\^foo-bar-2\)/);
+	assert.match(markdown, /Shared\. \^a1\n\nFirst\. \^foo-bar\n\nSecond\. \^foo-bar-2/);
+});
+
 test('main-content extraction can be disabled', async () => {
 	const html = `
 		<html><head><title>Article</title></head><body>
