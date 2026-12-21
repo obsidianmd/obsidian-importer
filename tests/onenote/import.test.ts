@@ -382,3 +382,118 @@ test('a vault that will not take the write does stop the import', async () => {
 	assert.equal(failed.length, 6, 'stops once six in a row have failed the same way');
 	assert.equal(skipped.length, 2, 'and says what it gave up on');
 });
+
+test('empty selected sections create their folders, including inside section groups', async () => {
+	const created: string[] = [];
+	const subject = importerOverPages([], {
+		selectedSections: [
+			{ id: 'sec-empty', title: 'Empty', type: 'section', selected: true, disabled: false },
+			{ id: 'sec-cached', title: 'Cached Empty', type: 'section', selected: true, disabled: false },
+			{ id: 'sec-nonempty', title: 'Non Empty', type: 'section', selected: true, disabled: false },
+		],
+		notebooks: [{
+			id: 'nb-1',
+			displayName: 'Notebook',
+			sections: [{ id: 'sec-empty', displayName: 'Empty' }],
+			sectionGroups: [{
+				id: 'sg-1',
+				displayName: 'Group',
+				sections: [
+					{ id: 'sec-cached', displayName: 'Cached Empty' },
+					{ id: 'sec-nonempty', displayName: 'Non Empty' },
+				],
+			}],
+		}] as unknown as OneNoteImporter['notebooks'],
+		sectionPages: new Map([['sec-cached', []]]),
+		fetchResource: async (url: string) => {
+			if (url.includes('/sections/sec-nonempty/pages')) {
+				return { value: [{ id: 'p-1', title: 'Page 1', contentUrl: 'page-id=p-1}' }] };
+			}
+			return url.includes('/pages?') ? { value: [] } : 'content';
+		},
+		createFolders: async (path: string) => {
+			created.push(path);
+			return { path, name: path.split('/').pop()! };
+		},
+		processFile: async () => {},
+	} as unknown as Partial<OneNoteImporter>);
+
+	await subject.import(new ImportContext());
+
+	assert.deepEqual(created, [
+		'OneNote/Notebook/Empty',
+		'OneNote/Notebook/Group/Cached Empty',
+	]);
+});
+
+test('a section whose page list failed to fetch does not create an empty folder', async () => {
+	const created: string[] = [];
+	const { progress, failed } = watchedContext();
+	const subject = importerOverPages([], {
+		selectedSections: [
+			{ id: 'sec-fail', title: 'Broken', type: 'section', selected: true, disabled: false },
+		],
+		notebooks: [{
+			id: 'nb-1',
+			displayName: 'Notebook',
+			sections: [{ id: 'sec-fail', displayName: 'Broken' }],
+		}] as unknown as OneNoteImporter['notebooks'],
+		fetchResource: async () => { throw new Error('network error'); },
+		createFolders: async (path: string) => {
+			created.push(path);
+			return { path, name: path.split('/').pop()! };
+		},
+	} as unknown as Partial<OneNoteImporter>);
+
+	await subject.import(progress);
+
+	assert.deepEqual(failed, ['Broken']);
+	assert.deepEqual(created, []);
+});
+
+test('an empty section whose folder cannot be created does not stop the pages after it', async () => {
+	const imported: string[] = [];
+	const { progress, failed } = watchedContext();
+	const subject = importerOverPages([], {
+		selectedSections: [
+			{ id: 'sec-empty', title: 'Empty', type: 'section', selected: true, disabled: false },
+			{ id: 'sec-full', title: 'Full', type: 'section', selected: true, disabled: false },
+		],
+		notebooks: [{
+			id: 'nb-1',
+			displayName: 'Notebook',
+			sections: [{ id: 'sec-empty', displayName: 'Empty' }, { id: 'sec-full', displayName: 'Full' }],
+		}] as unknown as OneNoteImporter['notebooks'],
+		fetchResource: async (url: string) => {
+			if (url.includes('/sections/sec-full/pages')) return { value: [eightPages[0]] };
+			return url.includes('/pages?') ? { value: [] } : 'content';
+		},
+		createFolders: async () => { throw new Error('a file has that name'); },
+		processFile: async (_progress: ImportContext, _content: string, page: OnenotePage) => void imported.push(page.title!),
+	} as unknown as Partial<OneNoteImporter>);
+
+	await subject.import(progress);
+
+	assert.deepEqual(failed, ['Empty']);
+	assert.deepEqual(imported, ['Page 0']);
+});
+
+test('unselected empty sections do not create folders', async () => {
+	const created: string[] = [];
+	const subject = importerOverPages([], {
+		selectedSections: [],
+		notebooks: [{
+			id: 'nb-1',
+			displayName: 'Notebook',
+			sections: [{ id: 'sec-unselected', displayName: 'Ignored' }],
+		}] as unknown as OneNoteImporter['notebooks'],
+		createFolders: async (path: string) => {
+			created.push(path);
+			return { path, name: path.split('/').pop()! };
+		},
+	} as unknown as Partial<OneNoteImporter>);
+
+	await subject.import(new ImportContext());
+
+	assert.deepEqual(created, []);
+});
