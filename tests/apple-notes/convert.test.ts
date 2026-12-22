@@ -647,6 +647,48 @@ test('a block quote ends before the line after it', async () => {
 	}
 });
 
+test('a divider stands as its own block so the line above does not become a heading', async () => {
+	const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'importer-apple-notes-'));
+	const store = buildStore(nodePath.join(dir, 'NoteStore.sqlite'), { notes: [] });
+	const ctx = context(store.database);
+
+	const convert = (runs: NoteSpec['runs'], table = false) =>
+		ctx.decodeData(encodeNote({ title: 'Divider', runs }).toString('hex'), NoteConverter).format(table, 'Divider.md');
+
+	try {
+		assert.equal(
+			await convert([
+				{ text: 'Divider\n', style: ANStyleType.Title },
+				{ text: 'above\n' },
+				{ text: '', attachment: { identifier: 'DIVIDER-1', uti: ANAttachment.Divider } },
+				{ text: '\nbelow' },
+			]),
+			'above\n\n---\n\nbelow'
+		);
+
+		// A divider run carrying a list style still emits no list marker.
+		assert.equal(
+			await convert([
+				{ text: 'Divider\n', style: ANStyleType.Title },
+				{ text: 'above\n', style: ANStyleType.DottedList },
+				{ text: '', attachment: { identifier: 'DIVIDER-2', uti: ANAttachment.Divider }, style: ANStyleType.DottedList, indent: 1 },
+				{ text: '\nbelow', style: ANStyleType.DottedList },
+			]),
+			'- above\n\n---\n\n- below'
+		);
+
+		await assert.doesNotReject(() => convert([
+			{ text: 'above\n' },
+			{ text: '', attachment: { identifier: 'DIVIDER-3', uti: ANAttachment.Divider } },
+			{ text: '\nbelow' },
+		], true));
+	}
+	finally {
+		store.close();
+		nodeFs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 /**
  * A real database, if one has been dropped into local/. Nothing from it is
  * committed: local/ is gitignored, and so is the output recorded beside it.
