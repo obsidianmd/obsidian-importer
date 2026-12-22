@@ -458,14 +458,16 @@ export class NoteConverter extends ANConverter {
 					SELECT zalttext FROM ziccloudsyncingobject 
 					WHERE zidentifier = ${attr.attachmentInfo.attachmentIdentifier}`;
 
-				return row.ZALTTEXT;
+				return row?.ZALTTEXT ?? '';
 
 			case ANAttachment.InternalLink:
 				row = await this.ctx.database.get`
-					SELECT ztokencontentidentifier FROM ziccloudsyncingobject 
+					SELECT ztokencontentidentifier, zalttext FROM ziccloudsyncingobject 
 					WHERE zidentifier = ${attr.attachmentInfo.attachmentIdentifier}`;
 
-				return await this.getInternalLink(row.ZTOKENCONTENTIDENTIFIER, undefined, parentNotePath);
+				return await this.getInternalLink(
+					row?.ZTOKENCONTENTIDENTIFIER, undefined, parentNotePath, row?.ZALTTEXT
+				);
 
 			case ANAttachment.Table:
 				row = await this.ctx.database.get`
@@ -530,12 +532,19 @@ export class NoteConverter extends ANConverter {
 		return link;
 	}
 
-	async getInternalLink(uri: string, name: string | undefined = undefined, parentNotePath = ''): Promise<string> {
-		const identifier = uri.match(NOTE_URI)![1];
+	async getInternalLink(
+		uri: string | null | undefined,
+		name: string | undefined = undefined,
+		parentNotePath = '',
+		fallback: string | null | undefined = name
+	): Promise<string> {
+		const identifier = uri ? noteIdentifier(uri) : null;
+		if (!identifier) return fallback || '(unknown file link)';
 
 		const row = await this.ctx.database.get`
 			SELECT z_pk FROM ziccloudsyncingobject 
 			WHERE zidentifier = ${identifier.toUpperCase()}`;
+		if (!row) return fallback || '(unknown file link)';
 
 		let file = await this.ctx.resolveNote(row.Z_PK);
 		if (!file) return '(unknown file link)';
@@ -555,6 +564,23 @@ export class NoteConverter extends ANConverter {
 				return 'justify';
 		}
 	}
+}
+
+function noteIdentifier(uri: string): string | null {
+	const match = uri.match(NOTE_URI);
+	if (match) return match[1];
+
+	try {
+		const parsed = new URL(uri);
+		if (parsed.protocol === 'applenotes:' && parsed.hostname.toLowerCase() === 'shownote') {
+			return parsed.searchParams.get('identifier') || null;
+		}
+	}
+	catch {
+		return null;
+	}
+
+	return null;
 }
 
 function emphasise(attr: ANAttributeRun): string {

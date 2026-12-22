@@ -647,6 +647,193 @@ test('a block quote ends before the line after it', async () => {
 	}
 });
 
+test('a showNote chip links to the target note like a note-form chip', async () => {
+	const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'importer-apple-notes-'));
+	const store = buildStore(nodePath.join(dir, 'NoteStore.sqlite'), {
+		notes: [{
+			title: 'ShowNote link',
+			runs: [
+				{ text: 'ShowNote link\n' },
+				{ text: '', attachment: { identifier: 'LINK-1', uti: ANAttachment.InternalLink } },
+			],
+		}],
+		attachments: [
+			{
+				identifier: 'LINK-1',
+				uti: ANAttachment.InternalLink,
+				tokenContentIdentifier: 'applenotes://showNote?identifier=00000000-0000-0000-0000-000000000001&paragraphID=ABC',
+				altText: 'Target note',
+			},
+			{ identifier: '00000000-0000-0000-0000-000000000001', uti: 'note' },
+		],
+	});
+
+	try {
+		const converted = await convertStore(store.database, context(store.database));
+
+		assert.equal(converted.get('ShowNote link'), '[[Apple Notes/Note 5.md]]');
+	}
+	finally {
+		store.close();
+		nodeFs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('a note-link chip with a missing target falls back to its alt text', async () => {
+	const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'importer-apple-notes-'));
+	const store = buildStore(nodePath.join(dir, 'NoteStore.sqlite'), {
+		notes: [{
+			title: 'Missing target',
+			runs: [
+				{ text: 'Missing target\n' },
+				{ text: '', attachment: { identifier: 'LINK-1', uti: ANAttachment.InternalLink } },
+			],
+		}],
+		attachments: [
+			{
+				identifier: 'LINK-1',
+				uti: ANAttachment.InternalLink,
+				tokenContentIdentifier: 'applenotes:note/00000000-0000-0000-0000-000000000099',
+				altText: 'Gone note',
+			},
+		],
+	});
+
+	try {
+		const converted = await convertStore(store.database, context(store.database));
+
+		assert.equal(converted.get('Missing target'), 'Gone note');
+	}
+	finally {
+		store.close();
+		nodeFs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('a note-link chip with an unparseable token and no alt text keeps the unknown link text', async () => {
+	const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'importer-apple-notes-'));
+	const store = buildStore(nodePath.join(dir, 'NoteStore.sqlite'), {
+		notes: [{
+			title: 'Bad token',
+			runs: [
+				{ text: 'Bad token\n' },
+				{ text: '', attachment: { identifier: 'LINK-1', uti: ANAttachment.InternalLink } },
+			],
+		}],
+		attachments: [
+			{
+				identifier: 'LINK-1',
+				uti: ANAttachment.InternalLink,
+				tokenContentIdentifier: 'not a valid uri',
+			},
+		],
+	});
+
+	try {
+		const converted = await convertStore(store.database, context(store.database));
+
+		assert.equal(converted.get('Bad token'), '(unknown file link)');
+	}
+	finally {
+		store.close();
+		nodeFs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('a hashtag attachment with a missing row converts without throwing', async () => {
+	const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'importer-apple-notes-'));
+	const store = buildStore(nodePath.join(dir, 'NoteStore.sqlite'), {
+		notes: [{
+			title: 'Missing hashtag',
+			runs: [
+				{ text: 'Missing hashtag\n' },
+				{ text: 'Before ' },
+				{ text: '', attachment: { identifier: 'MISSING-TAG', uti: ANAttachment.Hashtag } },
+				{ text: 'after' },
+			],
+		}],
+	});
+
+	try {
+		const converted = await convertStore(store.database, context(store.database));
+
+		assert.equal(converted.get('Missing hashtag'), 'Before after');
+	}
+	finally {
+		store.close();
+		nodeFs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('an unresolvable note-link chip target keeps the unknown link text', async () => {
+	const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'importer-apple-notes-'));
+	const store = buildStore(nodePath.join(dir, 'NoteStore.sqlite'), {
+		notes: [{
+			title: 'Locked target',
+			runs: [
+				{ text: 'Locked target\n' },
+				{ text: '', attachment: { identifier: 'LINK-1', uti: ANAttachment.InternalLink } },
+			],
+		}],
+		attachments: [
+			{
+				identifier: 'LINK-1',
+				uti: ANAttachment.InternalLink,
+				tokenContentIdentifier: 'applenotes://showNote?identifier=00000000-0000-0000-0000-000000000001',
+				altText: 'Secret note',
+			},
+			{ identifier: '00000000-0000-0000-0000-000000000001', uti: 'note' },
+		],
+	});
+
+	try {
+		const converted = await convertStore(store.database, context(store.database, {
+			resolveNote: async () => null,
+		}));
+
+		assert.equal(converted.get('Locked target'), '(unknown file link)');
+	}
+	finally {
+		store.close();
+		nodeFs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('text run note links fall back to text when missing and keep showNote external', async () => {
+	const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'importer-apple-notes-'));
+	const store = buildStore(nodePath.join(dir, 'NoteStore.sqlite'), {
+		notes: [{
+			title: 'Run links',
+			runs: [
+				{ text: 'Run links\n' },
+				{ text: 'Gone target', link: 'applenotes:note/00000000-0000-0000-0000-000000000099' },
+				{ text: '\n' },
+				{ text: 'Underlined gone', underlined: true, link: 'applenotes:note/00000000-0000-0000-0000-000000000099' },
+				{ text: '\n' },
+				{ text: 'External showNote', link: 'applenotes://showNote?identifier=00000000-0000-0000-0000-000000000001' },
+			],
+		}],
+		attachments: [
+			{ identifier: '00000000-0000-0000-0000-000000000001', uti: 'note' },
+		],
+	});
+
+	try {
+		const converted = await convertStore(store.database, context(store.database));
+
+		assert.equal(
+			converted.get('Run links'),
+			'Gone target\n'
+			+ '<u>Underlined gone</u>\n'
+			+ '[External showNote](applenotes://showNote?identifier=00000000-0000-0000-0000-000000000001)'
+		);
+	}
+	finally {
+		store.close();
+		nodeFs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 /**
  * A real database, if one has been dropped into local/. Nothing from it is
  * committed: local/ is gitignored, and so is the output recorded beside it.
