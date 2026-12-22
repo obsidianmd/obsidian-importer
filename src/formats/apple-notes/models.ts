@@ -180,6 +180,7 @@ export interface ANAttachmentInfo extends Message {
 }
 
 export enum ANAttachment {
+	Divider = 'com.apple.notes.inlinetextattachment.dividerline',
 	Drawing = 'com.apple.paper',
 	DrawingLegacy = 'com.apple.drawing',
 	DrawingLegacy2 = 'com.apple.drawing.2',

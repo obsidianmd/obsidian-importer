@@ -274,6 +274,7 @@ export class NoteConverter extends ANConverter {
 	/** Format things that cover multiple ANAttributeRuns. */
 	formatMultiRun(attr: ANAttributeRun): string {
 		const styleType = attr.paragraphStyle?.styleType;
+		const divider = attr.attachmentInfo?.typeUti === ANAttachment.Divider;
 		let prefix = '';
 
 		switch (this.multiRun) {
@@ -288,7 +289,7 @@ export class NoteConverter extends ANConverter {
 				break;
 
 			case ANMultiRun.Monospaced:
-				if (styleType != ANStyleType.Monospaced) {
+				if (styleType != ANStyleType.Monospaced || divider) {
 					this.multiRun = ANMultiRun.None;
 					prefix += '```\n';
 				}
@@ -296,7 +297,7 @@ export class NoteConverter extends ANConverter {
 
 			case ANMultiRun.Alignment:
 				// Start a new block when alignment changes.
-				if (attr.paragraphStyle?.alignment !== this.alignment) {
+				if (attr.paragraphStyle?.alignment !== this.alignment || divider) {
 					this.multiRun = ANMultiRun.None;
 					this.alignment = undefined;
 					prefix += '</p>\n';
@@ -305,7 +306,7 @@ export class NoteConverter extends ANConverter {
 		}
 
 		// Separate since one may end and another start immediately
-		if (this.multiRun == ANMultiRun.None) {
+		if (this.multiRun == ANMultiRun.None && !divider) {
 			if (styleType == ANStyleType.Monospaced) {
 				this.multiRun = ANMultiRun.Monospaced;
 				prefix += '\n```\n';
@@ -452,6 +453,9 @@ export class NoteConverter extends ANConverter {
 		let row, id, converter;
 
 		switch (attr.attachmentInfo?.typeUti) {
+			case ANAttachment.Divider:
+				return '\n---\n';
+
 			case ANAttachment.Hashtag:
 			case ANAttachment.Mention:
 				row = await this.ctx.database.get`
@@ -564,6 +568,8 @@ function emphasise(attr: ANAttributeRun): string {
 
 function isBlockAttachment(attr: ANAttributeRun) {
 	if (!attr.attachmentInfo) return false;
+	// Dividers use an inline-attachment UTI but render as their own block.
+	if (attr.attachmentInfo.typeUti === ANAttachment.Divider) return true;
 	return !attr.attachmentInfo.typeUti.includes('com.apple.notes.inlinetextattachment');
 }
 
