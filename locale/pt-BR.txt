@@ -124,11 +124,11 @@ translation=Notion
 
 [outliner.name-flatten-outlines]
 original=Flatten outlines
-translation=Achatar contornos
+translation=Achatar estruturas de tópicos
 
 [outliner.desc-flatten-outlines]
 original=Convert outlines into paragraphs, headings, and lists.
-translation=Converter contornos em parágrafos, cabeçalhos e listas.
+translation=Converter estruturas de tópicos em parágrafos, títulos e listas.
 
 [modal.title-pick-format]
 original=Import data into Obsidian
@@ -152,11 +152,11 @@ translation=Nenhum formato encontrado.
 
 [modal.msg-drop-to-import]
 original=Drop files to import
-translation=Soltar arquivos para importar
+translation=Solte os arquivos para importar
 
 [modal.button-show-all-formats]
 original=Show all formats
-translation=Mostrar tudo
+translation=Mostrar todos os formatos
 
 [modal.button-continue]
 original=Continue
@@ -208,23 +208,23 @@ translation=Evento de autenticação inesperado. Por favor, reinicie o processo 
 
 [progress.stat-imported]
 original=imported
-translation=importado(s)
+translation=importados
 
 [progress.stat-attachments]
 original=attachments
-translation=Anexos
+translation=anexos
 
 [progress.stat-remaining]
 original=remaining
-translation=restante(s)
+translation=restantes
 
 [progress.stat-skipped]
 original=skipped
-translation=Ignorado
+translation=ignorados
 
 [progress.stat-failed]
 original=failed
-translation=Falhou
+translation=com falha
 
 [progress.label-skipped]
 original=Skipped: 
@@ -320,19 +320,19 @@ translation=Importação {{importer}}
 
 [report.msg-finished]
 original=Finished {{when}}. {{counts}}.
-translation=Concluído {{when}}. {{counts}}.
+translation=Concluída em {{when}}. {{counts}}.
 
 [report.msg-stopped]
 original=Stopped {{when}}. {{counts}}.
-translation=Interrompido {{when}}. {{counts}}.
+translation=Interrompida em {{when}}. {{counts}}.
 
 [report.heading-failed]
 original=Failed ({{count}})
-translation=Falhou ({{count}})
+translation=Com falha ({{count}})
 
 [report.heading-skipped]
 original=Skipped ({{count}})
-translation=Ignorado ({{count}})
+translation=Ignorados ({{count}})
 
 [report.heading-messages]
 original=Messages
@@ -372,11 +372,11 @@ translation={{count}} itens falharam
 
 [source.desc]
 original=Drag and drop, or choose files to import.
-translation=Arrastar e soltar, ou escolher arquivos para importar.
+translation=Arraste e solte ou escolha arquivos para importar.
 
 [source.desc-choose]
 original=Choose files to import.
-translation=Escolher arquivos para importar.
+translation=Escolha arquivos para importar.
 
 [source.button-choose-file]
 original=Choose file
@@ -408,7 +408,7 @@ translation=Escolha arquivos ou pastas primeiro.
 
 [source.msg-reading-folders]
 original=Reading folders...
-translation=Leitura de pastas...
+translation=Lendo pastas...
 
 [source.msg-no-folders]
 original=No folders found.
@@ -440,7 +440,7 @@ translation={{count}} arquivos serão importados.
 
 [source.msg-nothing-to-import]
 original=Nothing to import there. Pick {{extensions}} files, or a folder holding some.
-translation=Nada para importar aqui. Escolha arquivos {{extensions}}, ou uma pasta que contenha alguns.
+translation=Não há nada para importar aí. Escolha arquivos {{extensions}} ou uma pasta que contenha alguns.
 
 [source.msg-will-import]
 original={{files}} will be imported: 
@@ -460,7 +460,7 @@ translation=Remover da importação
 
 [output.label-source-id]
 original=source ID
-translation=identificação de origem
+translation=ID de origem
 
 [output.name-save-source-id]
 original=Save {{label}}
@@ -468,7 +468,7 @@ translation=Salvar {{label}}
 
 [output.desc-save-source-id]
 original=Add the {{label}} to note properties so future imports can recognize moved or renamed notes.
-translation=Adicionar a {{label}} às Propriedades da nota para que importações futuras possam reconhecer notas movidas ou renomeadas.
+translation=Adicionar {{label}} às propriedades da nota para que importações futuras possam reconhecer notas movidas ou renomeadas.
 
 [output.name-folder]
 original=Output folder
@@ -476,11 +476,11 @@ translation=Pasta de saída
 
 [output.desc-folder]
 original=Where imported notes will be saved. Leave blank to use the top level of the vault.
-translation=Onde as notas importadas serão salvas. Deixe Vazio para usar o nível superior do cofre.
+translation=Onde as notas importadas serão salvas. Deixe em branco para usar o nível superior do cofre.
 
 [output.name-template]
 original=Template
-translation=modelo
+translation=Modelo
 
 [output.desc-template]
 original=Optional Markdown template from this vault. Use variables such as {{title}}, {{content}}, and {{date}}.
@@ -496,7 +496,7 @@ translation=O modelo deve ser um arquivo Markdown neste cofre: {{path}}
 
 [output.name-attachments]
 original=Attachment location
-translation=Destinação de anexos
+translation=Local dos anexos
 
 [output.desc-attachments]
 original=Where imported images and files will be saved.
@@ -524,7 +524,7 @@ translation=Notas existentes
 
 [output.desc-duplicates]
 original=Choose what to do when an imported note matches one in your vault. "{{update}}" skips unchanged notes and preserves newer local edits when modification dates are available.
-translation=Escolher o que fazer quando uma nota importada corresponde a uma no seu cofre. "{{update}}" pula notas inalteradas e preserva edições locais mais recentes quando datas de modificação estão disponíveis.
+translation=Escolha o que fazer quando uma nota importada corresponder a uma do seu cofre. "{{update}}" ignora notas inalteradas e preserva edições locais mais recentes quando as datas de modificação estão disponíveis.
 
 [output.option-create-copy]
 original=Create a copy
@@ -560,15 +560,15 @@ translation=Por favor, escolha pelo menos um arquivo para importar.
 
 [common.msg-pick-output]
 original=Please select a location to export to.
-translation=Por favor, selecione uma Destinação para exportar.
+translation=Por favor, selecione o local para onde exportar.
 
 [common.msg-pick-import-location]
 original=Please select a location to import your files to.
-translation=Por favor, selecione uma Destinação para importar seus arquivos.
+translation=Por favor, selecione o local para onde importar seus arquivos.
 
 [common.msg-unknown-error]
 original=Unknown error
-translation=Erro Desconhecida
+translation=Erro desconhecido
 
 [common.name-export]
 original=Export your data
@@ -600,19 +600,19 @@ translation=Importando anexo {{name}}
 
 [common.status-cancelled]
 original=Import cancelled
-translation=Importação Cancelado
+translation=Importação cancelada
 
 [reason.already-in-vault]
 original=it is already in the vault
-translation=já está no cofre
+translation=o item já está no cofre
 
 [reason.unchanged-since-import]
 original=it has not changed since the last import
-translation=não houve Mudanças desde a última importação
+translation=não houve mudanças desde a última importação
 
 [reason.edited-since-import]
 original=it has been edited in Obsidian since the last import
-translation=foi editada no Obsidian desde a última importação
+translation=houve edições no Obsidian desde a última importação
 
 [reason.file-not-in-vault]
 original=The imported file did not appear in the vault.
@@ -620,7 +620,7 @@ translation=O arquivo importado não apareceu no cofre.
 
 [reason.folder-not-created]
 original=Failed to create folder at "{{path}}"
-translation=Falhou ao criar pasta em "{{path}}"
+translation=Falha ao criar a pasta em "{{path}}"
 
 [tree.button-select-all]
 original=Select all
@@ -684,7 +684,7 @@ translation=Não foi possível ler {{subject}}: {{message}}
 
 [request.msg-failed-with-reported-code]
 original=Could not read {{subject}}. {{service}} reported {{code}}.
-translation=Não foi possível ler {{subject}}. {{service}} reportou {{code}}.
+translation=Não foi possível ler {{subject}}. {{service}} retornou {{code}}.
 
 [request.msg-failed]
 original=Could not read {{subject}}.
@@ -696,11 +696,11 @@ translation=Configure como seus dados devem ser importados. Use a sintaxe {{synt
 
 [template.msg-note-template-intro]
 original=Review examples of how your notes will be imported.
-translation=Revise exemplos de como suas notas serão importadas.
+translation=Veja exemplos de como suas notas serão importadas.
 
 [template.name-title]
 original=Note title
-translation=Renomear arquivo
+translation=Título da nota
 
 [template.desc-title]
 original=Template for the note title. Use variables like {{field_name}} to insert values.
@@ -708,11 +708,11 @@ translation=Modelo para o título da nota. Use variáveis como {{field_name}} pa
 
 [template.name-location]
 original=Note location
-translation=Destinação da nota
+translation=Local da nota
 
 [template.desc-location]
 original=Template for note location/path. Use {{field_name}} to organize notes.
-translation=Modelo para a destinação/caminho da nota. Use {{field_name}} para organizar notas.
+translation=Modelo para o local/caminho da nota. Use {{field_name}} para organizar notas.
 
 [template.name-content]
 original=Note content
@@ -724,11 +724,11 @@ translation=Modelo para o conteúdo da nota. Use variáveis como {{field_name}} 
 
 [template.name-template-file]
 original=Template
-translation=modelo
+translation=Modelo
 
 [template.desc-template-file]
 original=Optional. Choose a template from your vault to format the note content. See Help for {{link}}.
-translation=Opcional. Escolher um modelo do seu cofre para formatar o conteúdo da nota. Consulte a ajuda para {{link}}.
+translation=Opcional. Escolha um modelo do seu cofre para formatar o conteúdo da nota. Consulte na Ajuda {{link}}.
 
 [template.link-template-syntax]
 original=template syntax
@@ -736,11 +736,11 @@ translation=a sintaxe dos modelos
 
 [template.heading-preview]
 original=Preview
-translation=Visualizar
+translation=Prévia
 
 [template.status-loading-preview]
 original=Loading preview...
-translation=Carregando visualização...
+translation=Carregando prévia...
 
 [template.button-edit-template]
 original=Edit
@@ -764,7 +764,7 @@ translation=Mostrar mais
 
 [template.name-template-editor]
 original=Template source
-translation=Origem do modelo
+translation=Código do modelo
 
 [template.label-edit-import-template]
 original=Edit import template
@@ -776,11 +776,11 @@ translation=Adicionar propriedade
 
 [template.button-previous-preview]
 original=Previous preview
-translation=Visualização anterior
+translation=Prévia anterior
 
 [template.button-next-preview]
 original=Next preview
-translation=Próxima visualização
+translation=Próxima prévia
 
 [template.msg-diagnostic]
 original=Line {{line}}: {{message}}
@@ -872,11 +872,11 @@ translation=Converter fórmulas
 
 [importer.airtable-api.desc-formulas]
 original=Try to convert formulas to Obsidian syntax, or import as static values.
-translation=Tente converter fórmulas para a sintaxe do Obsidian ou importe como valores estáticos.
+translation=Tentar converter as fórmulas para a sintaxe do Obsidian ou importá-las como valores estáticos.
 
 [importer.airtable-api.option-formula-hybrid]
 original=Obsidian syntax (with fallback)
-translation=Sintaxe do Obsidian (com fallback)
+translation=Sintaxe do Obsidian (ou valor estático, se não for possível)
 
 [importer.airtable-api.option-formula-static]
 original=Static values only
@@ -888,7 +888,7 @@ translation=Baixar anexos
 
 [importer.airtable-api.desc-download-attachments]
 original=Download attachment files to local vault. If disabled or download fails, external URLs will be used.
-translation=Baixar arquivos de anexo para o cofre local. Se desativado ou se o download falhar, URLs externos serão usados.
+translation=Baixar os anexos para o cofre local. Se esta opção estiver desativada ou o download falhar, serão usadas URLs externas.
 
 [importer.airtable-api.name-view-property]
 original=View property name
@@ -908,11 +908,11 @@ translation=Por favor, insira seu token de acesso pessoal do Airtable.
 
 [importer.airtable-api.msg-load-bases-failed]
 original=Failed to load bases: {{error}}
-translation=Falhou ao carregar bases: {{error}}
+translation=Falha ao carregar bases: {{error}}
 
 [importer.airtable-api.msg-load-tables-failed]
 original=Failed to load tables for "{{base}}": {{error}}
-translation=Falhou ao carregar tabelas para "{{base}}": {{error}}
+translation=Falha ao carregar tabelas de "{{base}}": {{error}}
 
 [importer.airtable-api.msg-pick-table]
 original=Please select at least one table to import.
@@ -928,7 +928,7 @@ translation=Nenhum campo encontrado nas tabelas selecionadas. Verifique sua sele
 
 [importer.airtable-api.msg-import-failed]
 original=Import failed: {{error}}
-translation=Importação falhou: {{error}}
+translation=Falha na importação: {{error}}
 
 [importer.airtable-api.label-base-position]
 original= (base {{index}} of {{total}})
@@ -948,19 +948,19 @@ translation={{table}} > {{view}}
 
 [importer.airtable-api.label-import]
 original=Airtable API import
-translation=Importação via Airtable API
+translation=Importação via API do Airtable
 
 [importer.airtable-api.status-connecting]
 original=Connecting to Airtable API
-translation=Conectando à Airtable API
+translation=Conectando à API do Airtable
 
 [importer.airtable-api.status-loading-tables]
 original=Loading tables for {{base}}
-translation=Carregando tabelas para {{base}}
+translation=Carregando tabelas de {{base}}
 
 [importer.airtable-api.status-fetching-tables]
 original=Fetching tables for base {{base}}...
-translation=Buscando tabelas para a base {{base}}...
+translation=Buscando tabelas da base {{base}}...
 
 [importer.airtable-api.status-found-bases]
 original=Found {{bases}} to import
@@ -980,7 +980,7 @@ translation=Lendo nomes de {{table}}{{position}}
 
 [importer.airtable-api.status-planning]
 original=Working out where {{table}}{{position}} goes
-translation=Determinando onde {{table}}{{position}} será armazenada
+translation=Determinando para onde vai {{table}}{{position}}
 
 [importer.airtable-api.status-fetching-records]
 original=Fetching records from {{table}}{{position}}
@@ -1024,7 +1024,7 @@ translation=Registro vazio
 
 [importer.airtable-api.desc-no-modified-time]
 original=Airtable does not say when a record last changed, so "{{update}}" compares the note with the record instead. A note you have edited yourself reads as changed, and will be written over.
-translation=Airtable não informa quando um registro foi alterado pela última vez, então "{{update}}" compara a nota com o registro. Uma nota que você editou manualmente será considerada como alterada e será sobrescrita.
+translation=O Airtable não informa quando um registro foi alterado pela última vez, então "{{update}}" compara a nota com o registro. Uma nota que você mesmo editou será considerada alterada e será sobrescrita.
 
 [importer.apple-notes.name]
 original=Apple Notes
@@ -1040,7 +1040,7 @@ translation=ID do Apple Notes
 
 [importer.apple-notes.msg-platform]
 original=Due to platform limitations, Apple Notes cannot be exported from this device. Open your vault on a Mac to export from Apple Notes.
-translation=Devido a limitações da plataforma, Apple Notes não pode ser exportado a partir deste dispositivo. Abra seu cofre em um Mac para exportar do Apple Notes.
+translation=Devido a limitações da plataforma, o Apple Notes não pode ser exportado a partir deste dispositivo. Abra seu cofre em um Mac para exportar do Apple Notes.
 
 [importer.apple-notes.name-prefix-format]
 original=File prefix format
@@ -1048,7 +1048,7 @@ translation=Formato do prefixo de arquivo
 
 [importer.apple-notes.desc-prefix-format]
 original=Format for the creation date prefix in filenames. Use YYYY, MM, DD for year, month, day. Leave blank for no prefix.
-translation=Formato do prefixo de data de criação nos nomes de arquivo. Use YYYY, MM, DD para ano, mês, dia. Deixe vazio para não usar prefixo.
+translation=Formato do prefixo de data de criação nos nomes de arquivo. Use YYYY, MM, DD para ano, mês, dia. Deixe em branco para não usar prefixo.
 
 [importer.apple-notes.name-omit-first-line]
 original=Omit first line
@@ -1056,7 +1056,7 @@ translation=Omitir primeira linha
 
 [importer.apple-notes.desc-omit-first-line]
 original=Don't include the first line in the text, since Apple Notes uses it as the title. It will still be used as the note name.
-translation=Não incluir a primeira linha no texto, pois Apple Notes a utiliza como título. Ela ainda será usada como nome da nota.
+translation=Não incluir a primeira linha no texto, pois o Apple Notes a utiliza como título. Ela ainda será usada como nome da nota.
 
 [importer.apple-notes.name-handwriting]
 original=Include handwriting text
@@ -1064,7 +1064,7 @@ translation=Incluir texto manuscrito
 
 [importer.apple-notes.desc-handwriting]
 original=When Apple Notes has detected handwriting in drawings, include it as text before the drawing.
-translation=Quando Apple Notes detectar texto manuscrito em desenhos, incluí-lo como texto antes do desenho.
+translation=Quando o Apple Notes detectar texto manuscrito em desenhos, incluí-lo como texto antes do desenho.
 
 [importer.apple-notes.name-data-folder]
 original=Apple Notes data folder
@@ -1072,7 +1072,7 @@ translation=Pasta de dados do Apple Notes
 
 [importer.apple-notes.desc-data-folder]
 original=macOS only lets Obsidian read your notes once you have pointed it at the folder they are kept in.
-translation=O macOS só permite que o Obsidian leia suas notas depois que você apontar para a pasta onde elas estão armazenadas.
+translation=O macOS só permite que o Obsidian leia suas notas depois que você indicar a pasta onde elas estão armazenadas.
 
 [importer.apple-notes.button-select-folder]
 original=Select folder
@@ -1112,7 +1112,7 @@ translation=Nenhuma pasta encontrada.
 
 [importer.apple-notes.msg-database-busy]
 original=Your Apple Notes database is in use. Quit Notes and try again.
-translation=O banco de dados do Apple Notes está em uso. Feche o Notes e tente novamente.
+translation=O banco de dados do Apple Notes está em uso. Feche o app Notas e tente novamente.
 
 [importer.apple-notes.msg-database-unreadable]
 original=Could not open your Apple Notes database. {{hint}}
@@ -1136,7 +1136,7 @@ translation=a nota é uma duplicata
 
 [importer.apple-notes.reason-unchanged]
 original=note unchanged since last import
-translation=nota inalterada desde a última importação
+translation=a nota não mudou desde a última importação
 
 [importer.apple-notes.reason-attachment-exists]
 original=attachment already exists
@@ -1144,7 +1144,7 @@ translation=o anexo já existe
 
 [importer.apple-notes.reason-attachment-unchanged]
 original=attachment unchanged since last import
-translation=anexo inalterado desde a última importação
+translation=o anexo não mudou desde a última importação
 
 [importer.apple-notes.reason-not-downloaded]
 original=it has not been downloaded from iCloud - open the note in Apple Notes to fetch it
@@ -1156,7 +1156,7 @@ translation=Anexo {{id}}
 
 [importer.apple-notes.reason-no-attachment-row]
 original=no {{uti}} row to read it from
-translation=nenhuma Linha {{uti}} para lê-lo
+translation=não há nenhuma linha {{uti}} de onde lê-lo
 
 [importer.apple-notes.label-attachment-in-note]
 original={{name}} in {{note}}
@@ -1176,19 +1176,19 @@ translation=Entradas do diário
 
 [importer.apple-journal.desc-files]
 original=Export your entries from the Journal app, then pick the HTML files it wrote to iCloud Drive.
-translation=Exporte suas entradas do Journal app e selecione os arquivos HTML gravados no iCloud Drive.
+translation=Exporte suas entradas do app Diário e escolha os arquivos HTML que ele gravou no iCloud Drive.
 
 [importer.apple-journal.heading-metadata]
 original=Journal metadata
-translation=Metadados do Journal
+translation=Metadados do diário
 
 [importer.apple-journal.name-front-matter]
 original=Add metadata as frontmatter
-translation=Adicionar metadados como pré-texto
+translation=Adicionar metadados como frontmatter
 
 [importer.apple-journal.desc-front-matter]
 original=Capture state-of-mind, contact, and similar tokens in YAML when available.
-translation=Captura estado de espírito, contato e tokens similares em YAML quando disponíveis.
+translation=Capturar estado de espírito, contatos e dados semelhantes em YAML, quando disponíveis.
 
 [importer.apple-journal.reason-index-file]
 original=index file is not a journal entry
@@ -1216,19 +1216,19 @@ translation=Faça backup das suas notas no Bear e escolha o arquivo .bear2bk res
 
 [importer.bear.name-tags-property]
 original=Move tags to a property
-translation=Mover Etiquetas para uma propriedade
+translation=Mover etiquetas para uma propriedade
 
 [importer.bear.desc-tags-property]
 original=When enabled, tags are taken out of the note and listed in its tags property. Bear keeps tags in the text of a note, and Obsidian reads them there too.
-translation=Quando ativado, as Etiquetas são removidas da nota e listadas na sua propriedade de Etiquetas. Bear mantém as Etiquetas no Texto da nota, e Obsidian também as lê lá.
+translation=Quando ativado, as etiquetas são retiradas da nota e listadas na propriedade de etiquetas dela. O Bear mantém as etiquetas no texto da nota, e o Obsidian também as lê ali.
 
 [importer.bear.name-flatten-tags]
 original=Flatten nested tags
-translation=Achatar etiquetas aninhadas
+translation=Separar etiquetas aninhadas
 
 [importer.bear.desc-flatten-tags]
 original=When enabled, tags will be split on slashes (/) during import.
-translation=Quando ativado, as etiquetas serão divididas por barras (/) durante a importação.
+translation=Quando ativado, as etiquetas serão divididas nas barras (/) durante a importação.
 
 [importer.bear.status-importing-asset]
 original=Importing asset {{name}}
@@ -1240,11 +1240,11 @@ translation=Atualizando links internos…
 
 [importer.bear.reason-unknown-type]
 original=unknown type of file
-translation=tipo de arquivo desconhecido
+translation=o tipo de arquivo é desconhecido
 
 [importer.bear.reason-encrypted]
 original=encrypted note
-translation=nota criptografada
+translation=a nota está criptografada
 
 [importer.bear.reason-missing-attachment]
 original=the attachment is missing from the export
@@ -1328,7 +1328,7 @@ translation=Arquivos para copiar
 
 [importer.files.desc-source]
 original=Drop files or folders anywhere in the window to copy them into your vault.
-translation=Soltar arquivos ou pastas em qualquer lugar na janela para copiá-los para o seu cofre.
+translation=Solte arquivos ou pastas em qualquer lugar da janela para copiá-los para o seu cofre.
 
 [importer.evernote.name]
 original=Evernote
@@ -1376,15 +1376,15 @@ translation=Importar notas arquivadas
 
 [importer.keep.desc-archived]
 original=If imported, files archived in Google Keep will be tagged as archived.
-translation=Se importados, arquivos arquivados no Google Keep serão marcados como arquivados.
+translation=Se importadas, as notas arquivadas no Google Keep receberão uma etiqueta de arquivada.
 
 [importer.keep.name-deleted]
 original=Import deleted notes
-translation=Importar notas deletadas
+translation=Importar notas excluídas
 
 [importer.keep.desc-deleted]
 original=If imported, files deleted in Google Keep will be tagged as deleted. Deleted notes will only exist in your Google export if deleted recently.
-translation=Se importados, arquivos deletados no Google Keep serão marcados como deletados. Notas deletadas só existirão na sua exportação do Google se foram deletadas recentemente.
+translation=Se importadas, as notas excluídas no Google Keep receberão uma etiqueta de excluída. Elas só existirão na sua exportação do Google se tiverem sido excluídas recentemente.
 
 [importer.keep.reason-invalid-json]
 original=Invalid Google Keep JSON
@@ -1396,7 +1396,7 @@ translation=Nota arquivada
 
 [importer.keep.reason-deleted]
 original=Deleted note
-translation=Nota deletada
+translation=Nota excluída
 
 [importer.html.name]
 original=HTML files
@@ -1412,7 +1412,7 @@ translation=Caminho de origem do HTML
 
 [importer.html.desc-source-identity]
 original=Changing which folder or zip file you choose can change the source path, so existing notes may not be recognized.
-translation=Alterar a pasta ou arquivo zip escolhido pode mudar o caminho de origem, então notas existentes podem não ser reconhecidas.
+translation=Escolher outra pasta ou outro arquivo zip pode mudar o caminho de origem, e as notas existentes podem não ser reconhecidas.
 
 [importer.html.file-type]
 original=HTML
@@ -1448,7 +1448,7 @@ translation=Defina 0 para desativar.
 
 [importer.html.status-downloading]
 original=Downloading attachment for {{name}}
-translation=Baixando anexo para {{name}}
+translation=Baixando anexo de {{name}}
 
 [importer.markdown.name]
 original=Markdown
@@ -1460,11 +1460,11 @@ translation=Markdown (.md, .txt, .zip)
 
 [importer.markdown.file-type]
 original=Markdown and text
-translation=Markdown e Texto
+translation=Markdown e texto
 
 [importer.markdown.desc-source]
 original=Choose individual Markdown or text files, whole folders, or zip files. Everything in folders stays organized the same way.
-translation=Escolher arquivos individuais de Markdown ou texto, pastas inteiras ou arquivos zip. Tudo nas pastas permanece organizado da mesma forma.
+translation=Escolha arquivos individuais de Markdown ou texto, pastas inteiras ou arquivos zip. Tudo nas pastas permanece organizado da mesma forma.
 
 [importer.markdown.name-standardize-formatting]
 original=Standardize formatting
@@ -1472,15 +1472,15 @@ translation=Padronizar formatação
 
 [importer.markdown.desc-standardize-formatting]
 original=Use this vault's settings for lists, indentation, and links.
-translation=Usar as configurações deste cofre para listas, indentação e Links.
+translation=Usar as configurações deste cofre para listas, indentação e links.
 
 [importer.markdown.name-tags-as-properties]
 original=Convert inline tags to properties
-translation=Converter etiquetas inline em Propriedades
+translation=Converter etiquetas do texto em propriedades
 
 [importer.markdown.desc-tags-as-properties]
 original=Move tags written in the body of a note into its tags property.
-translation=Mover etiquetas escritas no Texto de uma nota para sua propriedade de Etiquetas.
+translation=Mover as etiquetas escritas no corpo de uma nota para a propriedade de etiquetas dela.
 
 [importer.logseq.name]
 original=Logseq
@@ -1492,7 +1492,7 @@ translation=Logseq (.md)
 
 [importer.logseq.label-id]
 original=Logseq source
-translation=Original Logseq
+translation=Origem no Logseq
 
 [importer.logseq.desc-instructions]
 original=Read the instructions for importing from Logseq.
@@ -1500,15 +1500,15 @@ translation=Leia as instruções para importar do Logseq.
 
 [importer.logseq.desc-files]
 original=Choose one graph folder containing pages, journals, and assets.
-translation=Escolha uma pasta de grafo contendo páginas, diários e assets.
+translation=Escolha uma pasta de grafo que contenha pages, journals e assets.
 
 [importer.logseq.name-use-daily-notes]
 original=Use daily notes settings
-translation=Usar configurações de Notas Diárias
+translation=Usar configurações de notas diárias
 
 [importer.logseq.desc-use-daily-notes]
 original=Write journals to the configured daily notes folder and filename format.
-translation=Gravar diários na pasta e formato de nome de arquivo configurados para Notas Diárias.
+translation=Gravar os diários na pasta e no formato de nome de arquivo configurados para as notas diárias.
 
 [importer.logseq.name-queries]
 original=Keep queries
@@ -1516,7 +1516,7 @@ translation=Manter consultas
 
 [importer.logseq.desc-queries]
 original=Obsidian doesn't support Logseq's query format, so queries are imported as code blocks.
-translation=Obsidian não suporta o formato de consulta do Logseq, então as consultas são importadas como blocos de Código.
+translation=O Obsidian não oferece suporte ao formato de consulta do Logseq, então as consultas são importadas como blocos de código.
 
 [importer.logseq.name-flashcards]
 original=Keep flashcards
@@ -1524,15 +1524,15 @@ translation=Manter flashcards
 
 [importer.logseq.desc-flashcards]
 original=Obsidian doesn't support Logseq's flashcards, so card markers and cloze wrappers are imported as plain text.
-translation=Obsidian não suporta os flashcards do Logseq, então Marcadores de cartões e wrappers cloze são importados como texto sem formatação.
+translation=O Obsidian não oferece suporte aos flashcards do Logseq, então os marcadores de cartões e as marcações de lacunas (cloze) são importados como texto sem formatação.
 
 [importer.logseq.name-time-tracking]
 original=Keep time tracking
-translation=Manter rastreamento de tempo
+translation=Manter registro de tempo
 
 [importer.logseq.desc-time-tracking]
 original=Obsidian doesn't support Logseq's time tracking, so LOGBOOK and CLOCK entries are imported as plain text.
-translation=Obsidian não suporta o rastreamento de tempo do Logseq, então entradas LOGBOOK e CLOCK são importadas como texto sem formatação.
+translation=O Obsidian não oferece suporte ao registro de tempo do Logseq, então as entradas LOGBOOK e CLOCK são importadas como texto sem formatação.
 
 [importer.logseq.msg-pick-graph]
 original=Please choose one Logseq graph folder.
@@ -1552,7 +1552,7 @@ translation=Referenciado por {{name}}, mas ausente do grafo
 
 [importer.logseq.reason-whiteboards]
 original=Logseq whiteboards are not supported by Obsidian
-translation=Quadros brancos do Logseq não são suportados pelo Obsidian
+translation=O Obsidian não oferece suporte aos quadros brancos do Logseq
 
 [importer.onenote.name]
 original=Microsoft OneNote
@@ -1568,7 +1568,7 @@ translation=Conta Microsoft
 
 [importer.onenote.method-desc]
 original=Sign into your Microsoft account and import the notebooks that are synced to OneDrive. Requires an internet connection.
-translation=Entre na sua Conta Microsoft e importe os cadernos sincronizados no OneDrive. Requer conexão com a internet.
+translation=Entre na sua conta Microsoft e importe os cadernos sincronizados com o OneDrive. Requer conexão com a internet.
 
 [importer.onenote.label-id]
 original=OneNote ID
@@ -1624,7 +1624,7 @@ translation=Entre para ver seus cadernos do OneNote.
 
 [importer.onenote.msg-please-sign-in]
 original=Please sign in to your Microsoft account.
-translation=Por favor, entre na sua Conta Microsoft.
+translation=Por favor, entre na sua conta Microsoft.
 
 [importer.onenote.name-sections]
 original=Sections to import
@@ -1680,15 +1680,15 @@ translation=Baixando anexo {{name}}
 
 [importer.onenote.msg-too-many-errors]
 original=Microsoft OneNote returned too many consecutive errors.
-translation=Microsoft OneNote retornou muitos erros consecutivos.
+translation=O Microsoft OneNote retornou muitos erros consecutivos.
 
 [importer.onenote.label-unknown-page]
 original=<unknown>
-translation=<Desconhecida>
+translation=<desconhecida>
 
 [importer.onenote.reason-too-many-failures]
 original=import was canceled (after too many pages failed to load)
-translation=a importação foi cancelada (após muitas páginas falharem ao carregar)
+translation=a importação foi cancelada (depois que muitas páginas não puderam ser carregadas)
 
 [importer.onenote.label-ink]
 original={{page}} - Ink.svg
@@ -1728,7 +1728,7 @@ translation=Importação de arquivo
 
 [importer.onenote-file.method-desc]
 original=Import using OneNote export files (.one, .onepkg) from your computer. Requires no account or internet connection, and works for notebooks that were never synced.
-translation=Importe usando arquivos de exportação do OneNote (.one, .onepkg) do seu computador. Não requer Conta ou conexão com a internet, e funciona para cadernos que nunca foram sincronizados.
+translation=Importe usando arquivos de exportação do OneNote (.one, .onepkg) do seu computador. Não requer conta nem conexão com a internet e funciona com cadernos que nunca foram sincronizados.
 
 [importer.onenote-file.file-type]
 original=OneNote export
@@ -1740,7 +1740,7 @@ translation=ID do OneNote
 
 [importer.onenote-file.desc-backup-folder]
 original=OneNote for Windows keeps its own backups, and this opens there. Pick the notebooks or sections you want.
-translation=O OneNote para Windows mantém seus próprios backups, e isto abre lá. Escolha os cadernos ou seções que você deseja.
+translation=O OneNote para Windows mantém os próprios backups, e a seleção de arquivos já abre nessa pasta. Escolha os cadernos ou as seções que você deseja.
 
 [importer.onenote-file.desc-export]
 original=In OneNote for Windows, right-click a notebook and export it to save a .onepkg file, or export a single section as .one.
@@ -1776,7 +1776,7 @@ translation=Importando {{name}} ({{index}} de {{total}})
 
 [importer.onenote-file.reason-rights-protected]
 original=the file is rights-protected, and can only be opened by an account with permission to it
-translation=o arquivo é protegido por direitos e só pode ser aberto por uma Conta com permissão para acessá-lo
+translation=o arquivo é protegido por direitos e só pode ser aberto por uma conta com permissão para acessá-lo
 
 [importer.onenote-file.reason-unsupported]
 original=the file uses a OneNote format this importer cannot read yet
@@ -1788,7 +1788,7 @@ translation=o arquivo não descreve as estruturas do OneNote que afirma conter
 
 [importer.onenote-file.reason-too-large]
 original=the file is larger than this importer is willing to expand
-translation=o arquivo é maior do que este importador está disposto a expandir
+translation=o arquivo é maior do que este importador aceita expandir
 
 [importer.onenote-file.reason-no-attachment-data]
 original=the attachment held no data
@@ -1804,11 +1804,11 @@ translation=Notion (API)
 
 [importer.notion-api.method-name]
 original=Notion account (recommended)
-translation=Conta do Notion (Recomendado)
+translation=Conta do Notion (recomendado)
 
 [importer.notion-api.method-desc]
 original=Imports your entire workspace, including databases and formulas which are converted to bases. Requires a Notion integration token and an internet connection.
-translation=Importa toda a sua área de trabalho, incluindo bancos de dados e fórmulas que são convertidos em bases. Requer um token de integração do Notion e conexão com a internet.
+translation=Importa toda a sua área de trabalho, incluindo bancos de dados e fórmulas, que são convertidos em bases. Requer um token de integração do Notion e conexão com a internet.
 
 [importer.notion-api.label-id]
 original=Notion ID
@@ -1832,7 +1832,7 @@ translation=Páginas para importar
 
 [importer.notion-api.desc-pages]
 original=Load your Notion pages and databases, then choose what to import. If a page or database is missing, check that your Notion connection has access to it.
-translation=Carregue suas páginas e bancos de dados do Notion e escolha o que importar. Se uma página ou banco de dados estiver faltando, verifique se sua conexão do Notion tem acesso a ela.
+translation=Carregue suas páginas e bancos de dados do Notion e escolha o que importar. Se faltar uma página ou um banco de dados, verifique se a sua conexão do Notion tem acesso a esse item.
 
 [importer.notion-api.hint-pages]
 original=Load your Notion pages and databases to get started.
@@ -1888,7 +1888,7 @@ translation=Quebras de linha simples
 
 [importer.notion-api.desc-single-line-breaks]
 original=Separate Notion blocks with only one line break instead of two. Some blocks (lists, toggles, tables) will still use double line breaks when required for proper Markdown syntax.
-translation=Separar blocos do Notion com apenas uma quebra de linha em vez de duas. Alguns blocos (listas, alternâncias, tabelas) ainda usarão quebras de linha duplas quando necessário para a sintaxe Markdown correta.
+translation=Separar blocos do Notion com apenas uma quebra de linha em vez de duas. Alguns blocos (listas, blocos recolhíveis, tabelas) ainda usarão quebras de linha duplas quando necessário para a sintaxe Markdown correta.
 
 [importer.notion-api.name-cover-property]
 original=Cover property name
@@ -1896,7 +1896,7 @@ translation=Nome da propriedade de capa
 
 [importer.notion-api.desc-cover-property]
 original=Property name for page cover image in YAML frontmatter. 
-translation=Nome da propriedade para a imagem de capa da página no pré-texto YAML. 
+translation=Nome da propriedade para a imagem de capa da página no frontmatter YAML. 
 
 [importer.notion-api.desc-cover-property-conflicts]
 original=Leave as "cover" if you don't have conflicts with existing properties.
@@ -1908,7 +1908,7 @@ translation=Nome da propriedade de banco de dados
 
 [importer.notion-api.desc-database-property]
 original=Property name in page frontmatter to link pages to their database .base file (default: "base")
-translation=Nome da propriedade no pré-texto da página para vincular páginas ao arquivo .base do banco de dados (padrão: "base")
+translation=Nome da propriedade no frontmatter da página para vincular páginas ao arquivo .base do banco de dados (padrão: "base")
 
 [importer.notion-api.name-linked-databases]
 original=Import linked databases
@@ -1916,7 +1916,7 @@ translation=Importar bancos de dados vinculados
 
 [importer.notion-api.desc-linked-databases]
 original=Also import databases that the selected pages link to, so relations become links rather than names. This imports pages you did not select.
-translation=Também importar bancos de dados aos quais as páginas selecionadas se vinculam, para que relações se tornem links em vez de nomes. Isso importa páginas que você não selecionou.
+translation=Importar também os bancos de dados vinculados às páginas selecionadas, para que as relações se tornem links em vez de nomes. Isso importa páginas que você não selecionou.
 
 [importer.notion-api.msg-token-first]
 original=Please enter your Notion API token first.
@@ -1928,7 +1928,7 @@ translation=Por favor, insira seu token da API do Notion.
 
 [importer.notion-api.msg-load-pages-failed]
 original=Failed to load pages: {{error}}
-translation=Falhou ao carregar páginas: {{error}}
+translation=Falha ao carregar páginas: {{error}}
 
 [importer.notion-api.msg-pick-page]
 original=Please select at least one page or database to import.
@@ -1936,7 +1936,7 @@ translation=Por favor, selecione pelo menos uma página ou banco de dados para i
 
 [importer.notion-api.msg-import-failed]
 original=Import failed: {{error}}
-translation=Importação falhou: {{error}}
+translation=Falha na importação: {{error}}
 
 [importer.notion-api.status-loading-items]
 original=Loading... ({{items}}, page {{page}})
@@ -1992,7 +1992,7 @@ translation=Substituindo {{placeholders}}...
 
 [importer.notion-api.status-replacing-relation-links]
 original=Replacing relation placeholders with wiki links...
-translation=Substituindo espaços reservados de relação por wiki links...
+translation=Substituindo espaços reservados de relação por links wiki...
 
 [importer.notion-api.status-importing-linked-databases]
 original=Importing {{databases}}...
@@ -2028,7 +2028,7 @@ translation=Limite de requisições atingido. Aguardando {{seconds}} segundos an
 
 [importer.notion-api.status-retrying]
 original=Notion returned {{status}}. Waiting {{seconds}} seconds before retry ({{attempt}}/{{total}})...
-translation=Notion retornou {{status}}. Aguardando {{seconds}} segundos antes de tentar novamente ({{attempt}}/{{total}})...
+translation=O Notion retornou {{status}}. Aguardando {{seconds}} segundos antes de tentar novamente ({{attempt}}/{{total}})...
 
 [importer.notion-api.status-retrying-attachment]
 original={{name}}: {{failure}}. Retrying in {{seconds}} seconds ({{attempt}}/{{total}})...
@@ -2128,19 +2128,19 @@ translation=Banco de dados
 
 [importer.notion-api.msg-preview-nested-content]
 original=Nested content is not loaded in the preview.
-translation=O conteúdo aninhado não é carregado na visualização.
+translation=O conteúdo aninhado não é carregado na prévia.
 
 [importer.notion-api.msg-preview-content-not-loaded]
 original={{type}} is not loaded in the preview.
-translation={{type}} não é carregado na visualização.
+translation={{type}} não é carregado na prévia.
 
 [importer.notion-api.msg-preview-content-not-loaded-with-caption]
 original={{type}}: {{caption}} is not loaded in the preview.
-translation={{type}}: {{caption}} não é carregado na visualização.
+translation={{type}}: {{caption}} não é carregado na prévia.
 
 [importer.notion-api.msg-preview-block-not-expanded]
 original={{type}} is not expanded in the preview.
-translation={{type}} não é expandido na visualização.
+translation={{type}} não é expandido na prévia.
 
 [importer.notion-api.label-fetch-children]
 original=Fetch children for {{context}} {{id}}
@@ -2148,7 +2148,7 @@ translation=Buscar filhos de {{context}} {{id}}
 
 [importer.notion-api.block-paragraph]
 original=paragraph
-translation=Parágrafo
+translation=parágrafo
 
 [importer.notion-api.block-bulleted-list-item]
 original=bulleted list item
@@ -2172,15 +2172,15 @@ translation=bloco de frase de destaque
 
 [importer.notion-api.block-toggle]
 original=toggle block
-translation=bloco de alternância
+translation=bloco recolhível
 
 [importer.notion-api.block-toggleable-heading]
 original=toggleable heading
-translation=cabeçalho alternável
+translation=título recolhível
 
 [importer.notion-api.block-column]
 original=column
-translation=Coluna
+translation=coluna
 
 [importer.notion-api.block-column-list]
 original=column list
@@ -2188,7 +2188,7 @@ translation=lista de colunas
 
 [importer.notion-api.block-table]
 original=table
-translation=Tabela
+translation=tabela
 
 [importer.notion-api.block-generic]
 original=block
@@ -2208,7 +2208,7 @@ translation=Notas de reunião {{id}}
 
 [importer.notion-api.section-summary]
 original=summary
-translation=Resumo
+translation=resumo
 
 [importer.notion-api.section-notes]
 original=notes
@@ -2244,19 +2244,19 @@ translation=HTTP {{status}}
 
 [importer.notion-api.reason-meeting-notes-pending]
 original=Notion has not finished generating them ({{status}})
-translation=Notion ainda não terminou de gerá-las ({{status}})
+translation=o Notion ainda não terminou de gerá-las ({{status}})
 
 [importer.notion-api.reason-rate-limit-gave-up]
 original=rate limited, and gave up after {{retries}} retries
-translation=limite de requisições atingido, desistiu após {{retries}} tentativas
+translation=o limite de requisições foi atingido e a importação desistiu após {{retries}} tentativas
 
 [importer.notion-api.reason-gave-up]
 original={{reason}}, and gave up after {{retries}} retries
-translation={{reason}}, e desistiu após {{retries}} tentativas
+translation={{reason}}, e a importação desistiu após {{retries}} tentativas
 
 [importer.notion-api.reason-kept-link]
 original={{reason}}; kept the link to {{url}}
-translation={{reason}}; manteve o link para {{url}}
+translation={{reason}}; o link para {{url}} foi mantido
 
 [importer.notion.name]
 original=Notion
@@ -2272,7 +2272,7 @@ translation=Importação de arquivo
 
 [importer.notion.method-desc]
 original=Imports using a Notion export file (.zip). Requires no API token or internet connection, but does not preserve databases.
-translation=Importa usando um arquivo de exportação do Notion (.zip). Não requer token de API ou conexão com a internet, mas não preserva bancos de dados.
+translation=Importa usando um arquivo de exportação do Notion (.zip). Não requer token de API nem conexão com a internet, mas não preserva bancos de dados.
 
 [importer.notion.file-type]
 original=Exported Notion
@@ -2292,11 +2292,11 @@ translation=Selecione o arquivo zip que o Notion enviou para você.
 
 [importer.notion.name-subfolders]
 original=Save parent pages in subfolders
-translation=Salvar páginas-pai em subpastas
+translation=Salvar páginas pai em subpastas
 
 [importer.notion.desc-subfolders]
 original=Places the parent database pages in the same folder as the nested content.
-translation=Coloca as páginas do banco de dados pai na mesma pasta que o conteúdo aninhado.
+translation=Coloca as páginas pai do banco de dados na mesma pasta que o conteúdo aninhado.
 
 [importer.notion.name-single-line-breaks]
 original=Single line breaks
@@ -2328,15 +2328,15 @@ translation=Iniciando importação
 
 [importer.notion.msg-markdown-export]
 original=This is a Markdown export. Export your Notion workspace as HTML instead.
-translation=Esta é uma exportação Markdown. Exporte seu espaço de trabalho do Notion como HTML.
+translation=Esta é uma exportação em Markdown. Exporte sua área de trabalho do Notion como HTML.
 
 [importer.notion.reason-markdown-export]
 original=it is a Markdown export; export your Notion workspace as HTML instead
-translation=é uma exportação Markdown; exporte sua área de trabalho do Notion como HTML
+translation=é uma exportação em Markdown; exporte sua área de trabalho do Notion como HTML
 
 [importer.notion.reason-no-page-body]
 original=page body was not found
-translation=corpo da página não encontrado
+translation=o corpo da página não foi encontrado
 
 [importer.roam-json.name]
 original=Roam Research
@@ -2364,11 +2364,11 @@ translation=Selecione o arquivo JSON da sua exportação do Roam.
 
 [importer.roam-json.name-embed-block-references]
 original=Show referenced blocks in place
-translation=Mostrar blocos referenciados no local
+translation=Mostrar blocos referenciados no próprio lugar
 
 [importer.roam-json.desc-embed-block-references]
 original=Roam shows the contents of a referenced block where the reference stands. If enabled, references become embeds rather than links.
-translation=Roam mostra o conteúdo de um bloco referenciado onde a referência está. Se ativado, as referências se tornam incorporações em vez de Links.
+translation=O Roam mostra o conteúdo de um bloco referenciado no lugar da referência. Se ativado, as referências se tornam incorporações em vez de links.
 
 [importer.roam-json.name-drop-unresolved-references]
 original=Remove references to missing blocks
@@ -2376,7 +2376,7 @@ translation=Remover referências a blocos ausentes
 
 [importer.roam-json.desc-drop-unresolved-references]
 original=Some references name a block that is not in the export. If enabled, they are removed; if not, they are kept as Roam wrote them.
-translation=Algumas referências apontam para um bloco que não está na exportação. Se ativado, elas são removidas; caso contrário, são mantidas como Roam as escreveu.
+translation=Algumas referências apontam para um bloco que não está na exportação. Se ativado, elas são removidas; caso contrário, são mantidas como o Roam as escreveu.
 
 [importer.roam-json.name-convert-attributes]
 original=Convert attributes to properties
@@ -2388,11 +2388,11 @@ translation=Converte atributos de nível superior elegíveis do Roam em propried
 
 [importer.roam-json.name-tags-as-links]
 original=Convert tags to links
-translation=Converter etiquetas em Links
+translation=Converter etiquetas em links
 
 [importer.roam-json.desc-tags-as-links]
 original=A tag in Roam is a reference to the page of that name. If enabled, "#tag" becomes "[[tag]]".
-translation=Uma etiqueta em Roam é uma referência à página com esse nome. Se ativado, "#tag" se torna "[[tag]]".
+translation=Uma etiqueta no Roam é uma referência à página com esse nome. Se ativado, "#tag" se torna "[[tag]]".
 
 [importer.roam-json.name-drop-queries]
 original=Remove queries
@@ -2508,7 +2508,7 @@ translation=Converter listas TODO em caixas de seleção
 
 [importer.tomboy.desc-todo]
 original=When enabled, lists in notes with "TODO" in the title will be converted to task lists with checkboxes. Strikethrough items will be marked as completed.
-translation=Quando ativado, listas em notas com "TODO" no título serão convertidas em listas de tarefas com caixas de seleção. Itens com tachado serão marcados como concluídos.
+translation=Quando ativado, listas em notas com "TODO" no título serão convertidas em listas de tarefas com caixas de seleção. Itens riscados serão marcados como concluídos.
 
 [importer.tomboy.name-keep-title]
 original=Keep title in Markdown
@@ -2516,7 +2516,7 @@ translation=Manter título no Markdown
 
 [importer.tomboy.desc-keep-title]
 original=Choose whether to keep the note title in the Markdown content. The automatic option keeps titles only when special characters are lost in filename conversion.
-translation=Escolher se o título da nota deve ser mantido no conteúdo Markdown. A opção Automático mantém os títulos apenas quando caracteres especiais são perdidos na conversão do nome do arquivo.
+translation=Escolha se o título da nota deve ser mantido no conteúdo Markdown. A opção Automático mantém os títulos apenas quando caracteres especiais são perdidos na conversão do nome do arquivo.
 
 [importer.tomboy.option-automatic]
 original=Automatic
