@@ -1390,6 +1390,10 @@ translation=Αν εισαχθούν, τα αρχεία που διαγράφηκ
 original=Invalid Google Keep JSON
 translation=Μη έγκυρο Google Keep JSON
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=Αρχειοθετημένη σημείωση

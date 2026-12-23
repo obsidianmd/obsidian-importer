@@ -1390,6 +1390,10 @@ translation=Pokud budou importovány, soubory smazané v Google Keep budou ozna�
 original=Invalid Google Keep JSON
 translation=Neplatný JSON z Google Keep
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=Archivovaná poznámka

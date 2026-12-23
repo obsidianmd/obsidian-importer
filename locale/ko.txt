@@ -1390,6 +1390,10 @@ translation=가져오면 Google Keep에서 삭제된 파일에 삭제됨 태그�
 original=Invalid Google Keep JSON
 translation=유효하지 않은 Google Keep JSON
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=“{{note}}”에서 참조하는 첨부 파일을 가져온 파일 중에서 찾을 수 없습니다. ({{path}})
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=보관된 노트

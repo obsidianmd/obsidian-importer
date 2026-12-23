@@ -426,6 +426,7 @@ export const en = {
 			nameDeleted: 'Import deleted notes',
 			descDeleted: 'If imported, files deleted in Google Keep will be tagged as deleted. Deleted notes will only exist in your Google export if deleted recently.',
 			reasonInvalidJson: 'Invalid Google Keep JSON',
+			msgUnresolvedAttachment: 'The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.',
 			reasonArchived: 'Archived note',
 			reasonDeleted: 'Deleted note',
 		},

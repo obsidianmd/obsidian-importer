@@ -1390,6 +1390,10 @@ translation=Importálás esetén a Google Keep-ben törölt fájlok törölt cí
 original=Invalid Google Keep JSON
 translation=Érvénytelen Google Keep JSON
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=Archivált jegyzet

@@ -1390,6 +1390,10 @@ translation=ប្រសិនបើនាំចូល ឯកសារដែល�
 original=Invalid Google Keep JSON
 translation=JSON Google Keep មិនត្រឹមត្រូវ
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=កំណត់ចំណាំដែលបានទុកក្នុងប័ណ្ណសារ
