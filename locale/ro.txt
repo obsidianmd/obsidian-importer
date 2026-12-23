@@ -1390,6 +1390,10 @@ translation=Dacă sunt importate, fișierele șterse din Google Keep vor fi etic
 original=Invalid Google Keep JSON
 translation=JSON Google Keep invalid
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=Însemnare arhivată

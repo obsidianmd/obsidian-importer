@@ -1390,6 +1390,10 @@ translation=Se importados, os ficheiros apagados no Google Keep serão etiquetad
 original=Invalid Google Keep JSON
 translation=JSON do Google Keep inválido
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=Nota arquivada

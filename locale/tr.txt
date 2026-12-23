@@ -1390,6 +1390,10 @@ translation=İçe aktarılırsa, Google Keep'te silinmiş dosyalar silinmiş ola
 original=Invalid Google Keep JSON
 translation=Geçersiz Google Keep JSON
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=Arşivlenmiş not

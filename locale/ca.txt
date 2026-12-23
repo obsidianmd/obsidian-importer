@@ -1390,6 +1390,10 @@ translation=Si s'importen, els fitxers eliminats a Google Keep s'etiquetaran com
 original=Invalid Google Keep JSON
 translation=JSON de Google Keep no vàlid
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=Nota arxivada

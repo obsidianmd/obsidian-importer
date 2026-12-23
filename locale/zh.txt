@@ -1390,6 +1390,10 @@ translation=如果导入，在 Google Keep 中已删除的文件将被标记为�
 original=Invalid Google Keep JSON
 translation=无效的 Google Keep JSON
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=已归档的笔记

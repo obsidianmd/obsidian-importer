@@ -1390,6 +1390,10 @@ translation=في حال الاستيراد، ستتم إضافة وسم «تم �
 original=Invalid Google Keep JSON
 translation=ملف JSON غير صالح من Google Keep
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=ملاحظة مؤرشفة

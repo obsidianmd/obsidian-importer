@@ -28,6 +28,7 @@ export class KeepImporter extends FormatImporter {
 	importArchived: boolean = false;
 	importTrashed: boolean = false;
 	private attachmentPaths = new Map<string, string>();
+	private unresolvedAttachments: { note: string, path: string }[] = [];
 
 	init() {
 		this.addExportSetting(i18n.importer.keep.descExport())
@@ -65,6 +66,7 @@ export class KeepImporter extends FormatImporter {
 	async import(ctx: ImportContext): Promise<void> {
 		let { files } = this;
 		this.attachmentPaths.clear();
+		this.unresolvedAttachments = [];
 
 		if (files.length === 0) {
 			new Notice(i18n.common.msgPickFile());
@@ -77,6 +79,18 @@ export class KeepImporter extends FormatImporter {
 			return;
 		}
 		await this.handleFiles(files, folder, ctx);
+
+		// An attachment may be in a later part of a split Takeout export.
+		if (ctx.isCancelled()) return;
+		for (const { note, path } of this.unresolvedAttachments) {
+			if (!this.attachmentPath(path)) {
+				ctx.reportMessage(i18n.importer.keep.msgUnresolvedAttachment({ note, path }));
+			}
+		}
+	}
+
+	private attachmentPath(sourcePath: string): string | undefined {
+		return this.attachmentPaths.get(sourcePath) ?? this.attachmentPaths.get(sourcePath.split('/').pop() ?? '');
 	}
 
 	protected override async templatePreviewSamples(ctx: ImportContext): Promise<NoteTemplateSample[]> {
@@ -191,8 +205,14 @@ export class KeepImporter extends FormatImporter {
 			return;
 		}
 
-		const { written } = await this.convertKeepJson(ctx, keepJson, folder, basename);
-		if (written) ctx.reportNoteSuccess(fullpath);
+		const result = await this.convertKeepJson(ctx, keepJson, folder, basename);
+		if (!result.written) return;
+		ctx.reportNoteSuccess(fullpath);
+		for (const { filePath } of keepJson.attachments ?? []) {
+			if (!this.attachmentPath(filePath)) {
+				this.unresolvedAttachments.push({ note: result.file.path, path: filePath });
+			}
+		}
 	}
 
 	async importAttachment(file: PickedFile, folder: TFolder, ctx: ImportContext): Promise<void> {
@@ -222,7 +242,7 @@ export class KeepImporter extends FormatImporter {
 			keepJson,
 			filename,
 			strictLineBreaks,
-			sourcePath => this.attachmentPaths.get(sourcePath) ?? this.attachmentPaths.get(sourcePath.split('/').pop() ?? '') ?? sourcePath
+			sourcePath => this.attachmentPath(sourcePath) ?? sourcePath
 		);
 		return await this.writeNote(ctx, folder, filename, content, {
 			ctime,

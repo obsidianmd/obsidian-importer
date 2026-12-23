@@ -1390,6 +1390,10 @@ translation=Po zaimportowaniu pliki usunięte w Google Keep zostaną otagowane j
 original=Invalid Google Keep JSON
 translation=Nieprawidłowy JSON Google Keep
 
+[importer.keep.msg-unresolved-attachment]
+original=The attachment “{{path}}” referenced by “{{note}}” could not be matched to an imported file.
+translation=
+
 [importer.keep.reason-archived]
 original=Archived note
 translation=Zarchiwizowana notatka
