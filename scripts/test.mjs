@@ -23,9 +23,10 @@ function availableSuites() {
 		.map(entry => entry.name);
 }
 
-const tsx = path.join(root, 'node_modules', '.bin', 'tsx');
+// Run through Node, since the .bin entry is a shell script Windows cannot spawn.
+const tsx = path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
 // Silence Node's warning for the sqlite fixture helper.
-const result = spawnSync(tsx, ['--disable-warning=ExperimentalWarning', '--tsconfig', 'tsconfig.test.json', '--test', ...patterns], {
+const result = spawnSync(process.execPath, [tsx, '--disable-warning=ExperimentalWarning', '--tsconfig', 'tsconfig.test.json', '--test', ...patterns], {
 	cwd: root,
 	stdio: 'inherit',
 	// A date a conversion writes is formatted in local time, so a recording made
@@ -34,4 +35,5 @@ const result = spawnSync(tsx, ['--disable-warning=ExperimentalWarning', '--tscon
 	env: { ...process.env, TZ: 'UTC' },
 });
 
+if (result.error) console.error(result.error);
 process.exit(result.status ?? 1);

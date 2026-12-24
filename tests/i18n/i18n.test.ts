@@ -224,7 +224,9 @@ test('a string with a plural form has one in every language that translates it',
 });
 
 test('the translation files and the bundled locale data match src/i18n/en.ts', () => {
-	const result = spawnSync(path.join(root, 'node_modules', '.bin', 'tsx'), ['scripts/locales.ts', 'check'], {
+	// Run through Node, since the .bin entry is a shell script Windows cannot spawn.
+	const tsx = path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+	const result = spawnSync(process.execPath, [tsx, 'scripts/locales.ts', 'check'], {
 		cwd: root,
 		encoding: 'utf8',
 	});

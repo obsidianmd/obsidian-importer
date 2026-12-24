@@ -1,6 +1,7 @@
 import { builtinModules } from "module";
 import esbuild from "esbuild";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import process from "process";
 import * as sass from "sass";
@@ -86,8 +87,8 @@ const inlineSqlJsPlugin = {
 const PLUGIN_ID = JSON.parse(fs.readFileSync("manifest.json", "utf8")).id;
 
 // Load OBSIDIAN_PATH from .env (path to your vault's plugins folder, relative
-// to $HOME, e.g. /Documents/Log/.obsidian/plugins). The plugin's own folder is
-// appended automatically. Optional: without a .env, `npm run dev` just builds
+// to your home directory, e.g. /Documents/Log/.obsidian/plugins). The plugin's
+// own folder is appended automatically. Optional: without a .env, `npm run dev` just builds
 // main.js in place, as it always has.
 function loadEnv() {
 	try {
@@ -143,11 +144,12 @@ const TSC_ARGS = [
 
 function typeChecks() {
 	try {
-		execFileSync("node_modules/.bin/tsc", TSC_ARGS, { stdio: "pipe" });
+		// Run through Node, since the .bin entry is a shell script Windows cannot spawn.
+		execFileSync(process.execPath, ["node_modules/typescript/bin/tsc", ...TSC_ARGS], { stdio: "pipe" });
 		return true;
 	} catch (e) {
 		const out = `${e.stdout || ""}${e.stderr || ""}`.trim();
-		console.warn(`Skipped vault copy: type errors\n${out}`);
+		console.warn(out ? `Skipped vault copy: type errors\n${out}` : `Skipped vault copy: ${e.message}`);
 		return false;
 	}
 }
@@ -184,8 +186,10 @@ function refreshStyles() {
 // styles.css matters as much as main.js here: the importer's modal UI is
 // entirely styled from it.
 function copyToVault({ reload = true } = {}) {
-	if (!process.env.OBSIDIAN_PATH || !process.env.HOME) return;
-	const dest = path.join(process.env.HOME, process.env.OBSIDIAN_PATH, PLUGIN_ID);
+	if (!process.env.OBSIDIAN_PATH) return;
+	// Windows shells usually leave HOME unset.
+	const home = process.env.HOME || os.homedir();
+	const dest = path.join(home, process.env.OBSIDIAN_PATH, PLUGIN_ID);
 	try {
 		fs.mkdirSync(dest, { recursive: true });
 		for (const file of [outfile, "manifest.json", STYLE_OUTPUT]) {
@@ -232,7 +236,7 @@ function watchSourceFiles() {
 		queueUpdate();
 	});
 
-	if (process.env.OBSIDIAN_PATH && process.env.HOME) {
+	if (process.env.OBSIDIAN_PATH) {
 		fs.watchFile("manifest.json", { interval: 250 }, (current, previous) => {
 			if (current.mtimeMs === previous.mtimeMs) return;
 			reload = true;

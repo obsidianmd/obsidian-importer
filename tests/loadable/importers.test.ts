@@ -14,6 +14,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as nodeFs from 'node:fs';
 import * as nodePath from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import '../shims/dom';
 import '../shims/runtime';
@@ -34,6 +35,6 @@ for (const name of entryPoints) {
 	test(`${name} loads without the plugin`, async () => {
 		// A bare specifier, or an import of main.ts, throws here rather than
 		// failing the whole run at collection time
-		await assert.doesNotReject(() => import(nodePath.join(FORMATS, name)));
+		await assert.doesNotReject(() => import(pathToFileURL(nodePath.join(FORMATS, name)).href));
 	});
 }
