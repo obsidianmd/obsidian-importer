@@ -310,7 +310,7 @@ test('an attachment that is at neither path says where it looked', async () => {
 		assert.deepEqual(run.skipped, [], 'the drawing was rendered, so this is a failure');
 		assert.deepEqual(run.failed, ['Drawing in Sketch']);
 		assert.match(String(run.reasons[0]), /^there is no file at .*Accounts.*FallbackImages/);
-		assert.match(String(run.reasons[0]), / or .*group\.com\.apple\.notes\/FallbackImages/);
+		assert.match(String(run.reasons[0]), / or .*group\.com\.apple\.notes[\\/]FallbackImages/);
 	}
 	finally {
 		run.close();
