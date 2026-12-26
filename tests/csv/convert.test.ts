@@ -52,6 +52,18 @@ test('generates a Markdown template from CSV headers', () => {
 	].join('\n'));
 });
 
+test('CSV defaults keep properties with non-ASCII headers', async () => {
+	const { headers, rows } = parseCSV('标题;Café;第１站;第２站;नोट\n旅行;Paris;A;B;"a;b"\n', true);
+	const source = rows[0];
+	const rendered = await renderNoteTemplate(defaultNoteTemplate(headers, sanitizeYAMLKey), {
+		...source,
+		source,
+	});
+
+	assert.deepEqual(parseFrontMatterBlock(rendered)?.frontMatter, source);
+	assert.deepEqual([...defaultTemplateConfig(headers, sanitizeYAMLKey).propertyNames.values()], headers);
+});
+
 test('CSV defaults render Obsidian list properties as lists', async () => {
 	const headers = ['Title', 'Tags', 'Aliases', 'cssclasses'];
 	const source = {
