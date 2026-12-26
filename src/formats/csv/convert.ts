@@ -37,7 +37,7 @@ export function defaultNoteTemplate(headers: string[], sanitizeKey: (key: string
 }
 
 export function sanitizeYAMLKey(key: string): string {
-	return key.replace(/[^\w\s-]/g, '');
+	return key.replace(/[^\p{L}\p{M}\p{N}_\s-]/gu, '');
 }
 
 export function convertRow(row: CSVRow, config: TemplateConfig): ConvertedRow {
