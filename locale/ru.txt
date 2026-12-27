@@ -4,115 +4,115 @@ translation=Импортировать заметки
 
 [nouns.file-with-count]
 original={{count}} file
-translation={{count}} файл
+translation=файлов: {{count}}
 
 [nouns.file-with-count_plural]
 original={{count}} files
-translation={{count}} файлов
+translation=файлов: {{count}}
 
 [nouns.note-with-count]
 original={{count}} note
-translation={{count}} заметка
+translation=заметок: {{count}}
 
 [nouns.note-with-count_plural]
 original={{count}} notes
-translation={{count}} заметок
+translation=заметок: {{count}}
 
 [nouns.item-with-count]
 original={{count}} item
-translation={{count}} элемент
+translation=элементов: {{count}}
 
 [nouns.item-with-count_plural]
 original={{count}} items
-translation={{count}} элементов
+translation=элементов: {{count}}
 
 [nouns.record-with-count]
 original={{count}} record
-translation={{count}} запись
+translation=записей: {{count}}
 
 [nouns.record-with-count_plural]
 original={{count}} records
-translation={{count}} записей
+translation=записей: {{count}}
 
 [nouns.base-with-count]
 original={{count}} base
-translation={{count}} база
+translation=баз: {{count}}
 
 [nouns.base-with-count_plural]
 original={{count}} bases
-translation={{count}} баз
+translation=баз: {{count}}
 
 [nouns.template-with-count]
 original={{count}} template
-translation={{count}} шаблон
+translation=шаблонов: {{count}}
 
 [nouns.template-with-count_plural]
 original={{count}} templates
-translation={{count}} шаблонов
+translation=шаблонов: {{count}}
 
 [nouns.failure-with-count]
 original={{count}} failure
-translation={{count}} ошибка
+translation=ошибок: {{count}}
 
 [nouns.failure-with-count_plural]
 original={{count}} failures
-translation={{count}} ошибок
+translation=ошибок: {{count}}
 
 [nouns.second-with-count]
 original={{count}} second
-translation={{count}} секунда
+translation={{count}} с
 
 [nouns.second-with-count_plural]
 original={{count}} seconds
-translation={{count}} секунд
+translation={{count}} с
 
 [nouns.relation-placeholder-with-count]
 original={{count}} relation placeholder
-translation={{count}} заглушка связи
+translation=заглушек связей: {{count}}
 
 [nouns.relation-placeholder-with-count_plural]
 original={{count}} relation placeholders
-translation={{count}} заглушек связей
+translation=заглушек связей: {{count}}
 
 [nouns.linked-database-with-count]
 original={{count}} linked database
-translation={{count}} связанная база данных
+translation=связанных баз данных: {{count}}
 
 [nouns.linked-database-with-count_plural]
 original={{count}} linked databases
-translation={{count}} связанных баз данных
+translation=связанных баз данных: {{count}}
 
 [nouns.mention-link-with-count]
 original={{count}} mention link
-translation={{count}} ссылка-упоминание
+translation=ссылок-упоминаний: {{count}}
 
 [nouns.mention-link-with-count_plural]
 original={{count}} mention links
-translation={{count}} ссылок-упоминаний
+translation=ссылок-упоминаний: {{count}}
 
 [nouns.synced-reference-with-count]
 original={{count}} synced child reference
-translation={{count}} синхронизированная дочерняя ссылка
+translation=синхронизированных дочерних ссылок: {{count}}
 
 [nouns.synced-reference-with-count_plural]
 original={{count}} synced child references
-translation={{count}} синхронизированных дочерних ссылок
+translation=синхронизированных дочерних ссылок: {{count}}
 
 [nouns.new-item-with-count]
 original={{count}} new item
-translation={{count}} новый элемент
+translation=новых элементов: {{count}}
 
 [nouns.new-item-with-count_plural]
 original={{count}} new items
-translation={{count}} новых элементов
+translation=новых элементов: {{count}}
 
 [nouns.page-with-count]
 original={{count}} page
-translation={{count}} страница
+translation=страниц: {{count}}
 
 [nouns.page-with-count_plural]
 original={{count}} pages
-translation={{count}} страниц
+translation=страниц: {{count}}
 
 [group.onenote.name]
 original=Microsoft OneNote
@@ -212,7 +212,7 @@ translation=импортировано
 
 [progress.stat-attachments]
 original=attachments
-translation=Вложения
+translation=вложений
 
 [progress.stat-remaining]
 original=remaining
@@ -220,15 +220,15 @@ translation=осталось
 
 [progress.stat-skipped]
 original=skipped
-translation=Пропущенные
+translation=пропущено
 
 [progress.stat-failed]
 original=failed
-translation=Не удалось
+translation=не удалось
 
 [progress.label-skipped]
 original=Skipped: 
-translation=Пропущенные: 
+translation=Пропущено: 
 
 [progress.label-failed]
 original=Failed: 
@@ -288,11 +288,11 @@ translation=Импорт завершён.
 
 [progress.msg-imported-count]
 original={{count}} note imported
-translation={{count}} заметка импортирована
+translation=Импортировано заметок: {{count}}
 
 [progress.msg-imported-count_plural]
 original={{count}} notes imported
-translation={{count}} заметок импортировано
+translation=Импортировано заметок: {{count}}
 
 [progress.msg-click-to-show]
 original={{counts}}. Select to show.
@@ -332,7 +332,7 @@ translation=Не удалось ({{count}})
 
 [report.heading-skipped]
 original=Skipped ({{count}})
-translation=Пропущенные ({{count}})
+translation=Пропущено ({{count}})
 
 [report.heading-messages]
 original=Messages
@@ -340,35 +340,35 @@ translation=Сообщения
 
 [report.count-notes]
 original={{count}} note imported
-translation={{count}} заметка импортирована
+translation=импортировано заметок: {{count}}
 
 [report.count-notes_plural]
 original={{count}} notes imported
-translation={{count}} заметок импортировано
+translation=импортировано заметок: {{count}}
 
 [report.count-attachments]
 original={{count}} attachment downloaded
-translation={{count}} вложение загружено
+translation=загружено вложений: {{count}}
 
 [report.count-attachments_plural]
 original={{count}} attachments downloaded
-translation={{count}} вложений загружено
+translation=загружено вложений: {{count}}
 
 [report.count-skipped]
 original={{count}} item skipped
-translation={{count}} элемент пропущен
+translation=пропущено элементов: {{count}}
 
 [report.count-skipped_plural]
 original={{count}} items skipped
-translation={{count}} элементов пропущено
+translation=пропущено элементов: {{count}}
 
 [report.count-failed]
 original={{count}} item failed
-translation={{count}} элемент не удался
+translation=не удалось импортировать элементов: {{count}}
 
 [report.count-failed_plural]
 original={{count}} items failed
-translation={{count}} элементов не удалось
+translation=не удалось импортировать элементов: {{count}}
 
 [source.desc]
 original=Drag and drop, or choose files to import.
@@ -432,11 +432,11 @@ translation=Выберите папку, отличную от корневой 
 
 [source.msg-flat-files]
 original={{count}} file will be imported.
-translation={{count}} файл будет импортирован.
+translation=Будет импортировано файлов: {{count}}.
 
 [source.msg-flat-files_plural]
 original={{count}} files will be imported.
-translation={{count}} файлов будет импортировано.
+translation=Будет импортировано файлов: {{count}}.
 
 [source.msg-nothing-to-import]
 original=Nothing to import there. Pick {{extensions}} files, or a folder holding some.
@@ -444,15 +444,15 @@ translation=Нечего импортировать. Выберите файлы
 
 [source.msg-will-import]
 original={{files}} will be imported: 
-translation={{files}} будет импортировано: 
+translation=Будет импортировано ({{files}}): 
 
 [source.msg-more-files]
 original=and {{count}} more file
-translation=и ещё {{count}} файл
+translation=и ещё файлов: {{count}}
 
 [source.msg-more-files_plural]
 original=and {{count}} more files
-translation=и ещё {{count}} файлов
+translation=и ещё файлов: {{count}}
 
 [source.button-remove-file]
 original=Remove from the import
@@ -964,7 +964,7 @@ translation=Получение таблиц для базы {{base}}...
 
 [importer.airtable-api.status-found-bases]
 original=Found {{bases}} to import
-translation=Найдено баз для импорта: {{bases}}
+translation=Найдено для импорта: {{bases}}
 
 [importer.airtable-api.status-fetching-base]
 original=Fetching data from {{base}}{{position}}
@@ -988,7 +988,7 @@ translation=Получение записей из {{table}}{{position}}
 
 [importer.airtable-api.status-fetched-records]
 original=Fetched {{records}} from {{table}}{{position}}
-translation=Получено {{records}} из {{table}}{{position}}
+translation=Получено из {{table}}{{position}}: {{records}}
 
 [importer.airtable-api.status-fetching-view]
 original=Fetching view {{view}} from {{table}}{{position}}
@@ -1352,7 +1352,7 @@ translation={{count}} ссылка не может быть сопоставле
 
 [importer.evernote.msg-unresolved-links_plural]
 original={{count}} links could not be matched to a note. An ENEX export does not say which note a link points to, only the title it showed in Evernote, so a note renamed since the link was made no longer answers to it. Obsidian lists these under unresolved links.
-translation={{count}} ссылок не удалось сопоставить с заметками. Экспорт ENEX не указывает, на какую заметку ведёт ссылка, а лишь содержит заголовок, который отображался в Evernote. Если заметка была переименована после создания ссылки, она больше не распознаётся. Obsidian отображает такие ссылки в разделе неразрешённых ссылок.
+translation=Не удалось сопоставить с заметками ссылок: {{count}}. Экспорт ENEX не указывает, на какую заметку ведёт ссылка, а лишь содержит заголовок, который отображался в Evernote. Если заметка была переименована после создания ссылки, она больше не распознаётся. Obsidian отображает такие ссылки в разделе неразрешённых ссылок.
 
 [importer.keep.name]
 original=Google Keep
@@ -1672,7 +1672,7 @@ translation=Поиск заметок в {{section}} (раздел {{index}} и�
 
 [importer.onenote.status-importing-notes]
 original=Importing {{notes}}
-translation=Импорт {{notes}}
+translation=Импорт ({{notes}})
 
 [importer.onenote.status-downloading]
 original=Downloading attachment {{name}}
@@ -1952,11 +1952,11 @@ translation=Получение содержимого страницы из Noti
 
 [importer.notion-api.status-preparing]
 original=Preparing to import {{items}}...
-translation=Подготовка к импорту {{items}}...
+translation=Подготовка к импорту ({{items}})...
 
 [importer.notion-api.status-importing-items]
 original=Importing {{items}}...
-translation=Импорт {{items}}...
+translation=Импорт ({{items}})...
 
 [importer.notion-api.status-importing-item]
 original=Importing item {{index}}/{{total}}...
@@ -1988,7 +1988,7 @@ translation=Импорт успешно завершён!
 
 [importer.notion-api.status-replacing-relations]
 original=Replacing {{placeholders}}...
-translation=Замена {{placeholders}}...
+translation=Замена ({{placeholders}})...
 
 [importer.notion-api.status-replacing-relation-links]
 original=Replacing relation placeholders with wiki links...
@@ -1996,7 +1996,7 @@ translation=Замена заполнителей связей на вики-с�
 
 [importer.notion-api.status-importing-linked-databases]
 original=Importing {{databases}}...
-translation=Импорт {{databases}}...
+translation=Импорт ({{databases}})...
 
 [importer.notion-api.status-importing-unimported]
 original=Importing unimported database {{id}}...
@@ -2008,7 +2008,7 @@ translation=Замена заполнителей упоминаний...
 
 [importer.notion-api.status-replaced-mentions]
 original=Replaced {{links}} in {{files}}.
-translation=Заменено {{links}} в {{files}}.
+translation=Заменено {{links}} (изменено {{files}}).
 
 [importer.notion-api.status-replacing-synced]
 original=Replacing synced block child references...
@@ -2016,7 +2016,7 @@ translation=Замена дочерних ссылок синхронизиро�
 
 [importer.notion-api.status-replaced-synced]
 original=Replaced {{references}} in {{files}} (imported {{imported}}).
-translation=Заменено {{references}} в {{files}} (импортировано {{imported}}).
+translation=Заменено {{references}} (изменено {{files}}, импортировано {{imported}}).
 
 [importer.notion-api.status-downloading-attachment]
 original=Downloading attachment: {{name}}...
@@ -2044,11 +2044,11 @@ translation=Обработка базы данных: {{title}}...
 
 [importer.notion-api.status-found-pages]
 original=Found {{pages}} in database {{title}}
-translation=Найдено {{pages}} в базе данных {{title}}
+translation=В базе данных {{title}} найдено {{pages}}
 
 [importer.notion-api.status-found-templates]
 original=Found {{templates}} in database {{title}}
-translation=Найдено {{templates}} в базе данных {{title}}
+translation=В базе данных {{title}} найдено {{templates}}
 
 [importer.notion-api.status-importing-template]
 original=Importing template: {{name}}...
