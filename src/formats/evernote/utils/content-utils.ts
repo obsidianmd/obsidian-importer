@@ -46,6 +46,8 @@ export const logTags = (run: EvernoteRun, note: EvernoteNote): string => {
 			const replaceSpaceWith = (tagOptions && tagOptions.replaceSpaceWith) || '-';
 
 			cleanTag = cleanTag.replace(/ /g, replaceSpaceWith);
+			// Obsidian tags need a non-numeric character. Prefix years like 2023 after replacing nested tag separators.
+			if (/^\d+$/.test(cleanTag)) cleanTag = '_' + cleanTag;
 
 			return `${run.options.useHashTags ? '#' : ''}${cleanTag}`;
 		});
