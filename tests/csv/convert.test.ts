@@ -134,6 +134,30 @@ test('keeps a newline that is inside quotes on one line', () => {
 	assert.deepEqual(splitCSVLines('a,b\n"one\ntwo",d\n'), ['a,b', '"one\ntwo",d']);
 });
 
+test('a quote inside an unquoted field does not join the rows after it', () => {
+	const { rows } = parseCSV('Name,Size\nPipe,5" steel\nValve,brass\nTap,2" chrome\nSink,ceramic\n', true);
+
+	assert.deepEqual(rows, [
+		{ Name: 'Pipe', Size: '5" steel' },
+		{ Name: 'Valve', Size: 'brass' },
+		{ Name: 'Tap', Size: '2" chrome' },
+		{ Name: 'Sink', Size: 'ceramic' },
+	]);
+});
+
+test('only the separator of the file starts a field', () => {
+	const { rows } = parseCSV('Name\tNote\nPipe\tsteel, "5 inch\nValve\tbrass\n', true);
+
+	assert.deepEqual(rows, [
+		{ Name: 'Pipe', Note: 'steel, "5 inch' },
+		{ Name: 'Valve', Note: 'brass' },
+	]);
+});
+
+test('a quoted field may follow spaces', () => {
+	assert.deepEqual(splitCSVLines('a, "one\ntwo"\nb,c\n'), ['a, "one\ntwo"', 'b,c']);
+});
+
 /**
  * Two things the parser does that are worth knowing about rather than
  * discovering. Both predate this test and are pinned here so a change to
