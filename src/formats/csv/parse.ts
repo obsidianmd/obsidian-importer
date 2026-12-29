@@ -17,9 +17,10 @@ export type Delimiter = typeof DELIMITERS[number];
  * columns as the header, or a comma when none gives two columns. Counting
  * characters instead would let commas in an unquoted header outvote ';'.
  */
-function detectDelimiter(lines: string[]): Delimiter {
+function detectDelimiter(content: string): Delimiter {
 	// An export is consistent from its first records, so the rest is not read.
-	const sample = lines.slice(0, 100);
+	const sample = splitCSVLines(content, DELIMITERS, 100);
+	if (sample.length === 0) return ',';
 	let best: Delimiter = ',';
 	let bestScore = 0;
 	for (const delimiter of DELIMITERS) {
@@ -34,12 +35,22 @@ function detectDelimiter(lines: string[]): Delimiter {
 	return best;
 }
 
-export function splitCSVLines(content: string): string[] {
+/**
+ * Splits records at the newlines outside quotes. As in parseCSVLine, a quote
+ * opens a quoted field only at the start of one: the inch mark in `5" pipe`
+ * is text, and must not carry the record on into the rows below it.
+ */
+export function splitCSVLines(
+	content: string,
+	delimiters: readonly Delimiter[] = DELIMITERS,
+	limit = Infinity,
+): string[] {
 	const lines: string[] = [];
 	let currentLine = '';
 	let inQuotes = false;
+	let startOfField = true;
 
-	for (let i = 0; i < content.length; i++) {
+	for (let i = 0; i < content.length && lines.length < limit; i++) {
 		const char = content[i];
 		const nextChar = content[i + 1];
 
@@ -50,7 +61,8 @@ export function splitCSVLines(content: string): string[] {
 				i++;
 			}
 			else {
-				inQuotes = !inQuotes;
+				inQuotes = !inQuotes && startOfField;
+				startOfField = false;
 			}
 		}
 		else if (char === '\n' && !inQuotes) {
@@ -58,12 +70,14 @@ export function splitCSVLines(content: string): string[] {
 				lines.push(currentLine);
 			}
 			currentLine = '';
+			startOfField = true;
 		}
 		else if (char === '\r' && nextChar === '\n' && !inQuotes) {
 			if (currentLine.trim().length > 0) {
 				lines.push(currentLine);
 			}
 			currentLine = '';
+			startOfField = true;
 			i++;
 		}
 		else if (char === '\r' && !inQuotes) {
@@ -71,13 +85,17 @@ export function splitCSVLines(content: string): string[] {
 				lines.push(currentLine);
 			}
 			currentLine = '';
+			startOfField = true;
 		}
 		else {
 			currentLine += char;
+			if (!inQuotes && char !== ' ') {
+				startOfField = (delimiters as readonly string[]).includes(char);
+			}
 		}
 	}
 
-	if (currentLine.trim().length > 0) {
+	if (lines.length < limit && currentLine.trim().length > 0) {
 		lines.push(currentLine);
 	}
 
@@ -126,11 +144,11 @@ export function parseCSVLine(line: string, delimiter: Delimiter = ','): string[]
 }
 
 export function parseCSV(content: string, hasHeaderRow: boolean): ParsedCSV {
-	const lines = splitCSVLines(content);
+	const delimiter = detectDelimiter(content);
+	const lines = splitCSVLines(content, [delimiter]);
 	if (lines.length === 0) {
 		return { headers: [], rows: [] };
 	}
-	const delimiter = detectDelimiter(lines);
 
 	let headers: string[];
 	let startIndex: number;
