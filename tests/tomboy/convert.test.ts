@@ -40,3 +40,26 @@ for (const note of notes) {
 		expectFile(markdown, expectedFor(note, nodePath.basename(note.name, '.note'), name), note.name);
 	});
 }
+
+function convertBody(content: string, tags = ''): string {
+	const xml = '<?xml version="1.0" encoding="utf-8"?>'
+		+ '<note version="0.3" xmlns:link="http://beatniksoftware.com/tomboy/link" xmlns:size="http://beatniksoftware.com/tomboy/size" xmlns="http://beatniksoftware.com/tomboy">'
+		+ `<title>T</title><text xml:space="preserve"><note-content version="0.1">T\n\n${content}</note-content></text>${tags}</note>`;
+	const converter = new TomboyCoreConverter();
+	return converter.convertToMarkdown(converter.parseTomboyXML(xml));
+}
+
+test('a format that ends before one opened after it is closed in place', () => {
+	assert.equal(
+		convertBody('x <bold>bold <italic>both</italic></bold> <italic>italic</italic> plain'),
+		'x **bold *both*** *italic* plain');
+	assert.equal(
+		convertBody('x <strikethrough>a <bold>b</bold></strikethrough><bold> c</bold> <highlight>d</highlight> e'),
+		'x ~~a **b**~~ **c** ==d== e');
+});
+
+test('a notebook name with quotes keeps the frontmatter readable', () => {
+	assert.equal(
+		convertBody('x', '<tags><tag>system:notebook:The "old" C:\\notes</tag></tags>'),
+		'---\ntags: ["The \\"old\\" C:\\\\notes"]\n---\n\nx');
+});
