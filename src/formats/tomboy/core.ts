@@ -338,7 +338,7 @@ export class TomboyCoreConverter {
 		}
 
 		if (processedTags.length > 0) {
-			frontmatterLines.push(`tags: [${processedTags.map(tag => `"${tag}"`).join(', ')}]`);
+			frontmatterLines.push(`tags: [${processedTags.map(tag => JSON.stringify(tag)).join(', ')}]`);
 		}
 
 		// Close frontmatter if we have any content
@@ -440,21 +440,14 @@ export class TomboyCoreConverter {
 	private calculateFormattingChanges(currentFormats: Set<string>, newFormats: { [key: string]: boolean }) {
 		const closeTags: string[] = [];
 
-		// Handle closing tags first - must be in reverse order of nesting
-		while (this.activeFormatStack.length > 0) {
-			const lastSpan = this.activeFormatStack[this.activeFormatStack.length - 1];
-			const format = lastSpan.format;
-
-			if (!newFormats[format]) {
-				// This format ends - close it and remove from stack
-				closeTags.push(lastSpan.closeTag);
-				this.activeFormatStack.pop();
-			}
-			else {
-				// This format continues - stop checking (maintains proper nesting order)
-				break;
-			}
-		}
+		// Markdown spans must nest, so a format that ends also closes the ones
+		// opened after it. Those that go on are opened again below.
+		const firstEnding = this.activeFormatStack.findIndex(span => !newFormats[span.format]);
+		const closedSpans = firstEnding === -1 ? [] : this.activeFormatStack.splice(firstEnding);
+		closedSpans.reverse().forEach(span => {
+			closeTags.push(span.closeTag);
+			currentFormats.delete(span.format);
+		});
 
 		// Handle opening tags - push to stack in opening order
 		const openingFormats: FormatSpan[] = [];
