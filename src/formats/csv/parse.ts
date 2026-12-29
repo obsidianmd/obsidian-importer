@@ -125,6 +125,28 @@ export function parseCSVLine(line: string, delimiter: Delimiter = ','): string[]
 	return values.map(v => v.trim());
 }
 
+/**
+ * Rows are keyed by header, so columns of the same name would overwrite each
+ * other. Jira, for one, writes a "Labels" column per label. The second becomes
+ * "Labels 2", or the next number that is no header of its own.
+ */
+function numberRepeatedHeaders(headers: string[]): string[] {
+	const taken = new Set(headers);
+	const seen = new Set<string>();
+	return headers.map(header => {
+		// Columns without a name get no property, so there is nothing to keep apart.
+		if (header === '' || !seen.has(header)) {
+			seen.add(header);
+			return header;
+		}
+		let number = 2;
+		while (taken.has(`${header} ${number}`)) number++;
+		const name = `${header} ${number}`;
+		taken.add(name);
+		return name;
+	});
+}
+
 export function parseCSV(content: string, hasHeaderRow: boolean): ParsedCSV {
 	const lines = splitCSVLines(content);
 	if (lines.length === 0) {
@@ -136,7 +158,7 @@ export function parseCSV(content: string, hasHeaderRow: boolean): ParsedCSV {
 	let startIndex: number;
 
 	if (hasHeaderRow) {
-		headers = parseCSVLine(lines[0], delimiter);
+		headers = numberRepeatedHeaders(parseCSVLine(lines[0], delimiter));
 		startIndex = 1;
 	}
 	else {
