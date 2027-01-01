@@ -1,6 +1,7 @@
 import { CabinetLimits, DEFAULT_CABINET_LIMITS, readCabinet, readCabinetIndex } from './cabinet/cabinet';
 import { OneNoteFormatError } from './errors';
 import { inspectOnex, isCompoundFile } from './onex';
+import { DEFAULT_READER_OPTIONS, ReaderOptions } from './onestore/options';
 import { readRevisionStore } from './onestore/revision-store';
 import { Section } from './semantic/content';
 import { mapSection } from './semantic/map';
@@ -54,6 +55,7 @@ export function readSections(
 	fallbackName: string,
 	wanted?: ReadonlySet<string>,
 	limits: CabinetLimits = DEFAULT_CABINET_LIMITS,
+	readerOptions: ReaderOptions = DEFAULT_READER_OPTIONS,
 ): { name: string, title: string, groups: string[], read: () => Section }[] {
 	if (isCompoundFile(data)) {
 		const kind = inspectOnex(data);
@@ -65,7 +67,7 @@ export function readSections(
 	}
 
 	if (!isPackage(data)) {
-		return [{ name: fallbackName, title: titleOf(fallbackName), groups: [], read: () => mapSection(readRevisionStore(data)) }];
+		return [{ name: fallbackName, title: titleOf(fallbackName), groups: [], read: () => mapSection(readRevisionStore(data, readerOptions), readerOptions) }];
 	}
 
 	return readCabinet(data, limits, name => isSection(name) && (!wanted || wanted.has(name)))
@@ -73,6 +75,6 @@ export function readSections(
 			name: entry.name,
 			title: titleOf(entry.name),
 			groups: groupsOf(entry.name),
-			read: () => mapSection(readRevisionStore(entry.data)),
+			read: () => mapSection(readRevisionStore(entry.data, readerOptions), readerOptions),
 		}));
 }
