@@ -14,6 +14,26 @@ function fixture(name: string): Uint8Array {
 
 const LIMITS = { maxExpandedBytes: 1024 * 1024, maxEntryBytes: 1024 * 1024, maxEntries: 10 };
 
+test('reports the entry size and configured entry limit', () => {
+	const archive = fixture('lzx-padding-repro.onepkg');
+
+	assert.throws(
+		() => readCabinetIndex(archive, { ...LIMITS, maxEntryBytes: 8 }),
+		(error: unknown) => error instanceof OneNoteFormatError
+			&& error.code === 'ONENOTE_CAB_ENTRY_LIMIT'
+			&& error.message.includes('14 bytes, exceeding CabinetLimits.maxEntryBytes (8 bytes)'));
+});
+
+test('reports the expanded size and remaining cabinet budget', () => {
+	const archive = fixture('lzx-padding-repro.onepkg');
+
+	assert.throws(
+		() => readCabinet(archive, { ...LIMITS, maxExpandedBytes: 8 }),
+		(error: unknown) => error instanceof OneNoteFormatError
+			&& error.code === 'ONENOTE_CAB_EXPANDED_LIMIT'
+			&& error.message.includes('14 bytes, but only 8 bytes remain under CabinetLimits.maxExpandedBytes'));
+});
+
 test('an uncompressed block whose header ends on a word boundary skips a whole padding word', () => {
 	const entries = readCabinet(fixture('lzx-padding-repro.onepkg'), LIMITS);
 
