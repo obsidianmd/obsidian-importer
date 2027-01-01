@@ -121,7 +121,11 @@ function decompressFolder(
 		sizes.push(expandedLength);
 		total += expandedLength;
 		if (total > maxExpandedBytes) {
-			throw new OneNoteFormatError('ONENOTE_CAB_EXPANDED_LIMIT', 'The expanded CAB folder exceeds the configured size limit.');
+			throw new OneNoteFormatError(
+				'ONENOTE_CAB_EXPANDED_LIMIT',
+				`The expanded CAB folder requires at least ${total} bytes, ` +
+				`but only ${maxExpandedBytes} bytes remain under CabinetLimits.maxExpandedBytes.`,
+			);
 		}
 		offset = dataOffset + compressedLength;
 	}
@@ -212,7 +216,10 @@ function readLayout(data: Uint8Array, limits: CabinetLimits): CabinetLayout {
 		const { value: name, nextOffset } = readCString(data, offset + 16, (attributes & UTF_NAME_ATTRIBUTE) !== 0);
 
 		if (length > limits.maxEntryBytes) {
-			throw new OneNoteFormatError('ONENOTE_CAB_ENTRY_LIMIT', 'A .onepkg entry exceeds the configured size limit.');
+			throw new OneNoteFormatError(
+				'ONENOTE_CAB_ENTRY_LIMIT',
+				`A .onepkg entry is ${length} bytes, exceeding CabinetLimits.maxEntryBytes (${limits.maxEntryBytes} bytes).`,
+			);
 		}
 
 		files.push({ length, folderOffset, folderIndex, name });
@@ -263,7 +270,11 @@ export function readCabinet(
 		const expanded = decompressFolder(data, folders[index], dataReserve, limits.maxExpandedBytes - totalExpanded, requiredBytes[index]);
 		totalExpanded += expanded.length;
 		if (totalExpanded > limits.maxExpandedBytes) {
-			throw new OneNoteFormatError('ONENOTE_CAB_EXPANDED_LIMIT', 'The expanded .onepkg archive exceeds the configured size limit.');
+			throw new OneNoteFormatError(
+				'ONENOTE_CAB_EXPANDED_LIMIT',
+				`The expanded .onepkg archive is at least ${totalExpanded} bytes, ` +
+				`exceeding CabinetLimits.maxExpandedBytes (${limits.maxExpandedBytes} bytes).`,
+			);
 		}
 		folderData.push(expanded);
 	}
@@ -276,7 +287,11 @@ export function readCabinet(
 			throw new OneNoteFormatError('ONENOTE_CAB_ENTRY_RANGE', 'A .onepkg entry extends past its CAB folder.');
 		}
 		if (file.length > limits.maxExpandedBytes - totalExtractedBytes) {
-			throw new OneNoteFormatError('ONENOTE_CAB_EXPANDED_LIMIT', 'The extracted .onepkg entries exceed the configured size limit.');
+			throw new OneNoteFormatError(
+				'ONENOTE_CAB_EXPANDED_LIMIT',
+				`The extracted .onepkg entries would total ${totalExtractedBytes + file.length} bytes, ` +
+				`exceeding CabinetLimits.maxExpandedBytes (${limits.maxExpandedBytes} bytes).`,
+			);
 		}
 
 		totalExtractedBytes += file.length;

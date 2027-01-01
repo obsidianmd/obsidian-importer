@@ -346,7 +346,13 @@ class GraphReader {
 			throw new OneNoteFormatError('ONENOTE_FILE_DATA_LENGTH', 'A FileDataStoreObject payload length exceeds its containing frame.', node.chunkReference.offset + 16);
 		}
 		if (length > this.options.maxAssetBytes || this.totalAssetBytes > this.options.maxTotalAssetBytes - length) {
-			throw new OneNoteFormatError('ONENOTE_ASSET_LIMIT', 'An embedded OneNote asset exceeds the configured materialization limits.', node.fileOffset);
+			throw new OneNoteFormatError(
+				'ONENOTE_ASSET_LIMIT',
+				`An embedded OneNote asset is ${length} bytes (ReaderOptions.maxAssetBytes: ${this.options.maxAssetBytes} bytes). ` +
+				`Including it would bring the section total to ${this.totalAssetBytes + length} bytes ` +
+				`(ReaderOptions.maxTotalAssetBytes: ${this.options.maxTotalAssetBytes} bytes).`,
+				node.fileOffset,
+			);
 		}
 
 		const footer = this.referencedRange(node.chunkReference, node.chunkReference.length - 16, 16, 'file-data store object footer');
