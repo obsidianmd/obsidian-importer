@@ -491,8 +491,15 @@ export function lzxDecompress(
 
 	let outputLength = 0;
 	for (let index = 0; index < sizes.length; index++) {
-		if (sizes[index] < 0 || outputLength > maxOutputBytes - sizes[index]) {
-			throw new OneNoteFormatError('ONENOTE_CAB_EXPANDED_LIMIT', 'The expanded CAB folder exceeds the configured size limit.');
+		if (sizes[index] < 0) {
+			throw new OneNoteFormatError('ONENOTE_CAB_EXPANDED_LIMIT', `An expanded CAB block has a negative size (${sizes[index]} bytes).`);
+		}
+		if (outputLength > maxOutputBytes - sizes[index]) {
+			throw new OneNoteFormatError(
+				'ONENOTE_CAB_EXPANDED_LIMIT',
+				`The expanded CAB folder requires at least ${outputLength + sizes[index]} bytes, ` +
+				`but only ${maxOutputBytes} bytes remain under CabinetLimits.maxExpandedBytes.`,
+			);
 		}
 		outputLength += sizes[index];
 	}
