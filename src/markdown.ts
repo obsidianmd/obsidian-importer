@@ -163,7 +163,10 @@ export function nextNonBlankLine(lines: string[], from: number): string | undefi
 
 /** Escapes plain text that Markdown would reinterpret structurally. */
 export function escapeInline(text: string): string {
-	return text.replace(/[[\]`<]/g, '\\$&');
+	return text
+		.replace(/[[\]`<]/g, '\\$&')
+		// Backslashes before a dollar sign are doubled, or they would undo its escape.
+		.replace(/(\\*)\$/g, '$1$1\\$$');
 }
 
 export function escapeLineStart(line: string): string {

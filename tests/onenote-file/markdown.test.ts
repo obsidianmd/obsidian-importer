@@ -441,6 +441,18 @@ test('text that looks like markdown is not read as markdown', async () => {
 	assert.equal(await render(para('a <b> tag')), 'a \\<b> tag');
 });
 
+test('a dollar sign in text does not start an equation', async () => {
+	assert.equal(await render(para('cp $SRC/a.txt $DEST')), 'cp \\$SRC/a.txt \\$DEST');
+	assert.equal(await render(para('echo $$')), 'echo \\$\\$');
+	assert.equal(
+		await render(para([{ text: 'pay $5 for ' }, { text: 'x', math: true }])),
+		'pay \\$5 for $x$');
+});
+
+test('a backslash before a dollar sign is kept', async () => {
+	assert.equal(await render(para('echo \\$HOME')), 'echo \\\\\\$HOME');
+});
+
 test('ordinary prose is left unmarked', async () => {
 	assert.equal(await render(para('a * b * c')), 'a * b * c');
 	assert.equal(await render(para('file_name_here')), 'file_name_here');

@@ -152,6 +152,10 @@ test('escapes Markdown syntax in typed text', () => {
 		'Summary\n\\---\n2026\\. Goals\n\\[\\[draft\\]\\] and \\<token>\n\\# not a heading\n');
 });
 
+test('escapes dollar signs so they do not start an equation', () => {
+	assert.equal(markdownOf('cp $SRC $DEST\necho \\$HOME'), 'cp \\$SRC \\$DEST\necho \\\\\\$HOME\n');
+});
+
 test('escapes a bracket inside link text', () => {
 	const url = 'https://example.com';
 	const note = parseSamsungNote({ note: buildNote('Step 1] Overview'), pages: new Map() });
