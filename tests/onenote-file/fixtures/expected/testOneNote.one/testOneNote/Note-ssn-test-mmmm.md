@@ -37,6 +37,6 @@ I hereby authorize and its designated agents and representatives to conduct a co
 
 I further authorize any individual, company, firm, corporation, or public agency to divulge any and all information, verbal or written, pertaining to me, to or its agents. I further authorize the complete release of any records or data pertaining to me which the individual, company, firm, corporation, or public agency may have, to include information or data received from other sources and its designated agents and representatives shall maintain all information received from this authorization in a confidential manner in order to protect the applicants personal information, including, but not limited to, addresses, social security numbers, and dates of birth.
 
-Signature: ______________________________________ Date: ______________
+Signature: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ Date: \_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 Do you wish to receive a copy of a consumer report that is requested?

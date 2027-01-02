@@ -140,8 +140,8 @@ function renderTable(rows: SamsungText[][], options: SamsungConvertOptions): str
 			lines.push(styles.render(start, start + line.length, objects, options, false));
 			start += line.length + 1;
 		}
-		// A backslash before a pipe must be escaped too, or it would escape the pipe's own escape.
-		return lines.join('<br>').replace(/^(<br>)+|(<br>)+$/g, '').replace(/(\\*)\|/g, (_, slashes: string) => `${slashes}${slashes}\\|`).trim();
+		// escapeInline has already escaped any backslash before a pipe.
+		return lines.join('<br>').replace(/^(<br>)+|(<br>)+$/g, '').replace(/\|/g, '\\|').trim();
 	};
 
 	const [header, ...body] = rows.map(row => `| ${row.map(cell).join(' | ')} |`);
@@ -275,7 +275,7 @@ class Styles {
 				run = object?.kind === 'image' ? renderObject(object, options).map(line => line.text).join('') : '';
 			}
 			else {
-				run = escapeInline(run);
+				run = escapeInline(run, url !== undefined);
 			}
 
 			if (run.trim() !== '') {

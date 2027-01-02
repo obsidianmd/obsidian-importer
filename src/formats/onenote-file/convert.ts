@@ -92,7 +92,7 @@ function renderRun(run: TextRun, options: OneNoteConversionOptions): string {
 			return latex === '' ? '' : `${leading}$${latex}$${trailing}`;
 		}
 
-		core = escapeInline(core);
+		core = escapeInline(core, run.hyperlinkUrl !== undefined);
 
 		if (run.highlight) core = highlighted(core, run.highlight);
 		if (run.superscript) core = `<sup>${core}</sup>`;
