@@ -2,6 +2,7 @@ import { SvgStroke, strokesToSvg } from '../onenote/ink-svg';
 import { escapeInline, escapeLineStart } from '../../markdown';
 import { extensionFromName } from '../../util';
 import { Element, Image, Ink, ListInfo, Page, Paragraph, Table, Tag, TextRun } from './semantic/content';
+import { foldEquations } from './semantic/equations';
 
 /** Converts half-inch ink units to CSS pixels at 96 DPI. */
 const PIXELS_PER_INK_UNIT = 48;
@@ -88,7 +89,7 @@ function renderRun(run: TextRun, options: OneNoteConversionOptions): string {
 	if (core !== '') {
 		// Formatting around math would end up inside its delimiters.
 		if (run.math) {
-			const latex = toLatex(core);
+			const latex = run.latex ? core : toLatex(core);
 			return latex === '' ? '' : `${leading}$${latex}$${trailing}`;
 		}
 
@@ -114,7 +115,7 @@ function renderRun(run: TextRun, options: OneNoteConversionOptions): string {
 }
 
 function renderRuns(runs: TextRun[], options: OneNoteConversionOptions): string {
-	return runs.map(run => renderRun(run, options)).join('').replace(/\r\n?/g, '\n').trim();
+	return foldEquations(runs, toLatex).map(run => renderRun(run, options)).join('').replace(/\r\n?/g, '\n').trim();
 }
 
 const HIGHLIGHT_MARKERS: { marker: string, inks: number[][] }[] = [

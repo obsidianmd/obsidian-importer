@@ -51,6 +51,12 @@ export const Property = {
 	hyperlink: 0x08001e14,
 	hyperlinkUrl: 0x1c001e20,
 	mathFormatting: 0x08003401,
+	/** One property set per text run, which holds what an equation marker stands for. */
+	textRunData: 0x40003499,
+	mathInlineObjectType: 0x1400344f,
+	mathInlineObjectAlign: 0x0c003452,
+	mathInlineObjectChar: 0x10003453,
+	mathInlineObjectChar1: 0x10003454,
 	highlight: 0x14001c0d,
 
 	actionItemType: 0x10003463,

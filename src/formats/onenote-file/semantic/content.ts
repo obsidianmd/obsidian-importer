@@ -1,3 +1,12 @@
+/** The part of a built-up equation, such as a fraction, that a run opens. */
+export interface MathObject {
+	type: number;
+	/** The accent, the operator or the opening bracket, as a character code. */
+	character?: number;
+	closing?: number;
+	align?: number;
+}
+
 export interface TextRun {
 	text: string;
 	bold?: boolean;
@@ -8,6 +17,9 @@ export interface TextRun {
 	subscript?: boolean;
 	hyperlinkUrl?: string;
 	math?: boolean;
+	mathObject?: MathObject;
+	/** The text is LaTeX already. */
+	latex?: boolean;
 	highlight?: string;
 }
 
