@@ -2242,6 +2242,10 @@ translation={{path}}이(가) 이미 보관함에 같은 크기로 존재해요 (
 original=HTTP {{status}}
 translation=HTTP {{status}}
 
+[importer.notion-api.reason-incomplete-download]
+original=incomplete download ({{received}} of {{expected}} bytes)
+translation=
+
 [importer.notion-api.reason-meeting-notes-pending]
 original=Notion has not finished generating them ({{status}})
 translation=Notion이 아직 생성을 완료하지 않았어요 ({{status}})

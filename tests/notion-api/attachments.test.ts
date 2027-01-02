@@ -2,6 +2,7 @@ import '../shims/dom';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { TFile } from 'obsidian';
 
 import { downloadAttachment } from '../../src/formats/notion-api/attachment-helpers';
 import type { BlockConversionContext, NotionAttachment } from '../../src/formats/notion-api/types';
@@ -448,4 +449,105 @@ test('HTTP image suffix correction is consistent between download and range-base
 	assert.equal(second.path, first.path);
 	assert.deepEqual(asked, ['range', 'full', 'range']);
 	assert.deepEqual(vault.paths(), ['Attachments/download.gif']);
+});
+
+test('a full download after a range probe bypasses the HTTP cache so the 1-byte probe is not replayed', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+	const fullBody = new Uint8Array(GIF);
+	const cachedPartial = new Map<string, ArrayBuffer>();
+	const seenHeaders: Array<Record<string, string> | undefined> = [];
+
+	answerRequests(request => {
+		seenHeaders.push(request.headers);
+		const headers: Record<string, string> = { 'content-type': 'image/gif' };
+
+		if (request.headers?.Range === 'bytes=0-0') {
+			const firstByte = fullBody.slice(0, 1).buffer;
+			// Simulate Electron/Chromium caching the 1-byte partial body when a caller follows up without no-cache.
+			cachedPartial.set(request.url, firstByte);
+			headers['content-range'] = `bytes 0-0/${fullBody.byteLength}`;
+			return { status: 206, headers, arrayBuffer: firstByte };
+		}
+
+		const cacheControl = request.headers?.['Cache-Control']?.toLowerCase() ?? '';
+		if (!cacheControl.includes('no-cache') && cachedPartial.has(request.url)) {
+			return { status: 200, headers, arrayBuffer: cachedPartial.get(request.url)! };
+		}
+
+		return { status: 200, headers, arrayBuffer: fullBody.buffer.slice(0) };
+	});
+
+	const attachment: NotionAttachment = { type: 'file', url: 'https://example.com/image.gif', name: 'image.gif' };
+	const result = await downloadAttachment(attachment, contextOverVault(vault, true));
+
+	assert.equal(result.isLocal, true);
+	assert.equal(result.path, 'Attachments/image');
+	assert.equal(seenHeaders.length, 2);
+	assert.equal(seenHeaders[0]?.Range, 'bytes=0-0');
+	assert.equal(seenHeaders[0]?.['Cache-Control'], 'no-store');
+	assert.equal(seenHeaders[1]?.['Cache-Control'], 'no-cache');
+
+	const saved = vault.getAbstractFileByPath('Attachments/image.gif');
+	assert.ok(saved instanceof TFile);
+	assert.equal(saved.stat.size, fullBody.byteLength);
+});
+
+test('a full download without a preceding range probe does not send cache-bypass headers', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+	const seenHeaders: Array<Record<string, string> | undefined> = [];
+
+	answerRequests(request => {
+		seenHeaders.push(request.headers);
+		return {
+			status: 200,
+			headers: { 'content-type': 'text/plain' },
+			arrayBuffer: new TextEncoder().encode('hello').buffer,
+		};
+	});
+
+	const result = await downloadAttachment(REMOTE, contextOverVault(vault, false));
+
+	assert.equal(result.isLocal, true);
+	assert.equal(seenHeaders.length, 1);
+	assert.equal(seenHeaders[0], undefined);
+});
+
+test('a truncated response smaller than the probed size is rejected instead of written to the vault', async () => {
+	const vault = new MemoryVault();
+	await vault.createFolder('Attachments');
+
+	answerRequests(request => {
+		const headers: Record<string, string> = { 'content-type': 'image/gif' };
+		if (request.headers?.Range === 'bytes=0-0') {
+			headers['content-range'] = `bytes 0-0/${GIF.length}`;
+			return { status: 206, headers, arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer };
+		}
+		// Even with Cache-Control: no-cache, simulate a broken cache/proxy returning only 1 byte with status 200.
+		return { status: 200, headers, arrayBuffer: new Uint8Array(GIF.slice(0, 1)).buffer };
+	});
+
+	const failures: Array<{ name: string, reason: unknown }> = [];
+	const hostedCtx = contextOverVault(vault, true);
+	(hostedCtx as unknown as { ctx: { reportFailed: unknown } }).ctx.reportFailed = (name: string, reason: unknown) => {
+		failures.push({ name, reason });
+	};
+
+	const hosted: NotionAttachment = { type: 'file', url: 'https://example.com/image.gif', name: 'image.gif' };
+	const hostedResult = await downloadAttachment(hosted, hostedCtx);
+
+	assert.equal(hostedResult.isLocal, false);
+	assert.deepEqual(vault.paths(), [], 'the 1-byte truncated file must not be written');
+	assert.equal(failures.length, 1);
+	assert.equal(failures[0].name, 'Attachment: image.gif');
+	assert.match(String(failures[0].reason), /1.*14/);
+
+	const externalCtx = contextOverVault(vault, true);
+	const external: NotionAttachment = { type: 'external', url: 'https://example.com/external.gif', name: 'external.gif' };
+	const externalResult = await downloadAttachment(external, externalCtx);
+
+	assert.equal(externalResult.isLocal, false);
+	assert.equal(externalResult.path, external.url);
+	assert.deepEqual(vault.paths(), [], 'external truncated downloads must also keep the link instead of writing 1 byte');
 });

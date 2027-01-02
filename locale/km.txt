@@ -2242,6 +2242,10 @@ translation={{path}} មានរួចហើយក្នុងវ៉ាល់ �
 original=HTTP {{status}}
 translation=HTTP {{status}}
 
+[importer.notion-api.reason-incomplete-download]
+original=incomplete download ({{received}} of {{expected}} bytes)
+translation=
+
 [importer.notion-api.reason-meeting-notes-pending]
 original=Notion has not finished generating them ({{status}})
 translation=Notion មិនទាន់បញ្ចប់ការបង្កើតវាទេ ({{status}})
