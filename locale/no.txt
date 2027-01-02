@@ -2338,6 +2338,58 @@ translation=det er en Markdown-eksport; eksporter Notion-arbeidsområdet ditt so
 original=page body was not found
 translation=sidens brødtekst ble ikke funnet
 
+[importer.reflect-json.name]
+original=Reflect
+translation=
+
+[importer.reflect-json.option-text]
+original=Reflect (.json)
+translation=
+
+[importer.reflect-json.file-type]
+original=Reflect (.json)
+translation=
+
+[importer.reflect-json.label-id]
+original=Reflect ID
+translation=
+
+[importer.reflect-json.desc-export]
+original=Export your Reflect graph in JSON format.
+translation=
+
+[importer.reflect-json.desc-files]
+original=Pick the JSON file from your Reflect export.
+translation=
+
+[importer.reflect-json.name-download-attachments]
+original=Download all attachments
+translation=
+
+[importer.reflect-json.desc-download-attachments]
+original=If enabled, attachments uploaded to Reflect will be downloaded to your attachments folder.
+translation=
+
+[importer.reflect-json.name-tags-as-properties]
+original=Move tags to a property
+translation=
+
+[importer.reflect-json.desc-tags-as-properties]
+original=If enabled, tags from Reflect are taken out of the note body and listed in its tags property.
+translation=
+
+[importer.reflect-json.reason-invalid-json]
+original=it is not a valid Reflect JSON export
+translation=
+
+[importer.reflect-json.reason-not-an-image]
+original=expected an image, got {{contentType}}
+translation=
+
+[importer.reflect-json.reason-retry-download]
+original=attachment download retry
+translation=
+
 [importer.roam-json.name]
 original=Roam Research
 translation=Roam Research

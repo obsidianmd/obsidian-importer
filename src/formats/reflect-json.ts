@@ -1,15 +1,33 @@
-import { FrontMatterCache, moment, normalizePath, Notice, requestUrl, Setting, TFile } from 'obsidian';
+import { moment, normalizePath, Notice, requestUrl } from 'obsidian';
 import { parseFilePath } from '../filesystem';
-import { FormatImporter } from '../format-importer';
-import { ImportContext } from '../main';
-import { extractErrorMessage, sanitizeFileName, serializeFrontMatter, truncateText } from '../util';
+import { FormatImporter, leavesTheNoteAlone, NoteTemplateSample, PlannedNote, TEMPLATE_PREVIEW_LIMIT } from '../format-importer';
+import { ImportContext } from '../import-context';
+import { i18n } from '../i18n';
+import { extensionForMime } from '../mime';
+import { availableFileName, describeReason, extensionFromBytes, extensionFromName, sameBytes, sanitizeFileName, serializeFrontMatter } from '../util';
 import { ReflectExport, ReflectNote } from './reflect/models';
-import { AttachmentInfo, convertDocument, ConvertOptions, EMBEDDABLE_EXTENSIONS, escapeMarkdownLinkText, getUrlPathname } from './reflect/convert';
+import {
+	AttachmentRef,
+	convertDocument,
+	extractAttachments,
+	getUrlPathname,
+	parseProseMirrorDocument,
+	parseReflectExport,
+	ReflectExportError,
+} from './reflect/convert';
 
-const MAX_FILENAME_LENGTH = 200;
 // One initial attempt plus one retry per entry here (signed export URLs are
-// occasionally flaky during bulk imports; anything more is over-engineering).
+// occasionally flaky during bulk imports).
 const ATTACHMENT_RETRY_DELAYS_SECONDS = [2, 8];
+
+// Overrides where src/mime.ts returns a less common extension that Obsidian does not embed.
+const PREFERRED_MIME_EXTENSIONS: Record<string, string> = {
+	'audio/mpeg': 'mp3',
+	'audio/3gpp': '3gp',
+	'audio/flac': 'flac',
+	'audio/opus': 'opus',
+	'video/quicktime': 'mov',
+};
 
 class HttpStatusError extends Error {
 	status: number;
@@ -20,262 +38,240 @@ class HttpStatusError extends Error {
 	}
 }
 
+class NonImageContentError extends Error {
+	contentType: string;
+
+	constructor(contentType: string) {
+		super(i18n.importer.reflectJson.reasonNotAnImage({ contentType }));
+		this.contentType = contentType;
+	}
+}
+
+export function getReflectNoteTitle(note: ReflectNote, userDNPFormat: string): string {
+	if (note.daily_at) {
+		const dailyTitle = moment(note.daily_at);
+		if (dailyTitle.isValid()) {
+			return dailyTitle.format(userDNPFormat);
+		}
+	}
+	return note.subject.trim() || 'Untitled';
+}
+
+export function resolveAttachmentUrl(url: string): string | null {
+	// Skip relative paths (orphaned refs from prior note app imports).
+	if (!url.startsWith('http://') && !url.startsWith('https://')) {
+		return null;
+	}
+
+	// Unwrap reflect.academy Next.js image proxy to fetch the underlying URL directly.
+	try {
+		const parsed = new URL(url);
+		if (parsed.hostname === 'reflect.academy' && parsed.pathname === '/_next/image') {
+			const inner = parsed.searchParams.get('url');
+			if (inner && (inner.startsWith('http://') || inner.startsWith('https://'))) {
+				return inner;
+			}
+		}
+	}
+	catch { /* use original url */ }
+
+	return url;
+}
+
+function parseTimestamp(value: string): number | undefined {
+	const ms = Date.parse(value);
+	return Number.isFinite(ms) ? Math.floor(ms) : undefined;
+}
+
+function getHeader(headers: Record<string, string> | undefined, name: string): string {
+	// Header key casing is not guaranteed across platforms.
+	for (const [key, value] of Object.entries(headers || {})) {
+		if (key.toLowerCase() === name) {
+			return value;
+		}
+	}
+	return '';
+}
+
+function isNonImageContentType(contentType: string): boolean {
+	if (!contentType) {
+		// No header at all: nothing to judge by; let the download proceed.
+		return false;
+	}
+	const normalized = contentType.toLowerCase();
+	// Generic binary types are how some storage backends serve real images.
+	return !normalized.startsWith('image/') && !normalized.includes('octet-stream');
+}
+
+function shouldRetryDownload(error: unknown): boolean {
+	if (error instanceof HttpStatusError) {
+		return error.status === 429 || error.status >= 500;
+	}
+	if (error instanceof NonImageContentError) {
+		return false;
+	}
+	if (error instanceof TypeError) {
+		return true;
+	}
+
+	const message = describeReason(error).toLowerCase();
+	return message.includes('network')
+		|| message.includes('timeout')
+		|| message.includes('timed out')
+		|| message.includes('fetch failed')
+		|| message.includes('econnreset');
+}
+
+function inferAttachmentExtension(contentType: string, data: ArrayBuffer, url: string, isImage: boolean): string {
+	const mime = contentType.split(';')[0].trim().toLowerCase();
+	if (mime && mime !== 'application/octet-stream') {
+		const mapped = PREFERRED_MIME_EXTENSIONS[mime] || extensionForMime(mime);
+		if (mapped) return mapped;
+	}
+
+	const sniffed = extensionFromBytes(new Uint8Array(data));
+	if (sniffed) return sniffed;
+
+	const urlExt = extensionFromName(getUrlPathname(url));
+	if (urlExt && /^[a-z0-9]{1,8}$/i.test(urlExt)) {
+		return urlExt.toLowerCase();
+	}
+
+	return isImage ? 'png' : 'bin';
+}
+
+function formatNoteMarkdown(markdown: string, tags: Set<string>, tagsAsProperties: boolean): string {
+	if (!tagsAsProperties || tags.size === 0) return markdown;
+	return serializeFrontMatter({ tags: [...tags] }) + markdown;
+}
+
 export class ReflectImporter extends FormatImporter {
-	downloadAttachments: boolean;
-	tagsFrontmatter: boolean;
-	dateFrontmatter: boolean;
-	titleFrontmatter: boolean;
+	static extensions = ['json'];
 
-	init() {
-		// Initialize defaults in init() because FormatImporter calls init() from its constructor.
+	interruption = 'pause' as const;
+
+	// Set in init(), which runs before subclass field initializers.
+	downloadAttachments!: boolean;
+	tagsAsProperties!: boolean;
+
+	init(): void {
 		this.downloadAttachments = false;
-		this.tagsFrontmatter = true;
-		this.dateFrontmatter = false;
-		this.titleFrontmatter = false;
+		this.tagsAsProperties = true;
 
-		this.addFileChooserSetting('Reflect (.json)', ['json']);
-		this.addOutputLocationSetting('Reflect');
+		this.addInstructions(this.addExportSetting(i18n.importer.reflectJson.descExport()));
+		this.addFileChooserSetting(
+			i18n.importer.reflectJson.fileType(),
+			ReflectImporter.extensions,
+			true,
+			i18n.importer.reflectJson.descFiles(),
+		);
+		this.defaultOutputFolder = 'Reflect';
+		this.idProperty = 'reflect-id';
+		this.idLabel = i18n.importer.reflectJson.labelId();
 
-		new Setting(this.modal.contentEl)
-			.setName('Import settings')
-			.setHeading();
-
-		new Setting(this.modal.contentEl)
-			.setName('Download all attachments')
-			.setDesc('If enabled, all attachments uploaded to Reflect will be downloaded to your attachments folder.')
-			.addToggle(toggle => {
-				toggle.setValue(this.downloadAttachments);
-				toggle.onChange(async (value) => {
+		this.addSetting()
+			?.setName(i18n.importer.reflectJson.nameDownloadAttachments())
+			.setDesc(i18n.importer.reflectJson.descDownloadAttachments())
+			.addToggle(toggle => toggle
+				.setValue(this.downloadAttachments)
+				.onChange(value => {
 					this.downloadAttachments = value;
-				});
-			});
+				}));
 
-		new Setting(this.modal.contentEl)
-			.setName('Add YAML tags')
-			.setDesc('If enabled, tags from Reflect will be moved out of the note body and into a tags property.')
-			.addToggle(toggle => {
-				toggle.setValue(this.tagsFrontmatter);
-				toggle.onChange(async (value) => {
-					this.tagsFrontmatter = value;
-				});
-			});
-
-		new Setting(this.modal.contentEl)
-			.setName('Add YAML created/updated date')
-			.setDesc('If enabled, notes will have the created and updated timestamps from Reflect added as properties.')
-			.addToggle(toggle => {
-				toggle.setValue(this.dateFrontmatter);
-				toggle.onChange(async (value) => {
-					this.dateFrontmatter = value;
-				});
-			});
-
-		new Setting(this.modal.contentEl)
-			.setName('Add YAML title')
-			.setDesc('If enabled, notes will have the full title added as a property (regardless of illegal file name characters).')
-			.addToggle(toggle => {
-				toggle.setValue(this.titleFrontmatter);
-				toggle.onChange(async (value) => {
-					this.titleFrontmatter = value;
-				});
-			});
+		this.addSetting('template')
+			?.setName(i18n.importer.reflectJson.nameTagsAsProperties())
+			.setDesc(i18n.importer.reflectJson.descTagsAsProperties())
+			.addToggle(toggle => toggle
+				.setValue(this.tagsAsProperties)
+				.onChange(value => {
+					this.tagsAsProperties = value;
+					this.templateSettingsChanged();
+				}));
 	}
 
 	private getUserDNPFormat(): string {
-		// @ts-expect-error : Internal Method
-		const plugin = this.app.internalPlugins.getPluginById('daily-notes');
-		if (!plugin?.instance) {
-			return 'YYYY-MM-DD';
-		}
-		return plugin.instance.options?.format || 'YYYY-MM-DD';
+		return this.dailyNotesOptions()?.format || 'YYYY-MM-DD';
 	}
 
-	private getNoteTitle(note: ReflectNote, userDNPFormat: string): string {
-		if (note.daily_at) {
-			const dailyTitle = moment(note.daily_at);
-			if (dailyTitle.isValid()) {
-				return dailyTitle.format(userDNPFormat);
+	protected override async templatePreviewSamples(ctx: ImportContext): Promise<NoteTemplateSample[]> {
+		const samples: NoteTemplateSample[] = [];
+		const userDNPFormat = this.getUserDNPFormat();
+		const normalizedOutput = normalizePath(this.outputLocation);
+		const parent = normalizedOutput === '/' ? '' : normalizedOutput;
+
+		for (const file of this.files) {
+			if (samples.length >= TEMPLATE_PREVIEW_LIMIT || await ctx.shouldStop()) break;
+			try {
+				const data = parseReflectExport(await file.readText());
+				const idToTarget = new Map<string, string>();
+				const titles: string[] = [];
+				const seen = new Set<string>();
+
+				for (const note of data.notes) {
+					const title = getReflectNoteTitle(note, userDNPFormat);
+					titles.push(title);
+					const candidate = availableFileName(
+						sanitizeFileName(title, parent),
+						name => seen.has(name.toLowerCase()),
+					);
+					seen.add(candidate.toLowerCase());
+					idToTarget.set(note.id, candidate);
+				}
+
+				for (let i = 0; i < data.notes.length && samples.length < TEMPLATE_PREVIEW_LIMIT; i++) {
+					if (await ctx.shouldStop()) break;
+					const note = data.notes[i];
+					const title = titles[i];
+					const targetName = idToTarget.get(note.id) || sanitizeFileName(title, parent);
+					const result = convertDocument(note.document_json, idToTarget, note.subject, {
+						stripInlineTags: this.tagsAsProperties,
+					});
+					samples.push({
+						title,
+						path: normalizePath(parent ? `${parent}/${targetName}.md` : `${targetName}.md`),
+						content: formatNoteMarkdown(result.markdown, result.tags, this.tagsAsProperties),
+						sourceId: note.id,
+						times: {
+							ctime: parseTimestamp(note.created_at),
+							mtime: parseTimestamp(note.updated_at),
+						},
+					});
+				}
 			}
-		}
-		return truncateText(note.subject, MAX_FILENAME_LENGTH, '').trim() || 'Untitled';
-	}
-
-	private getAvailableNotePath(folderPath: string, title: string, claimedPaths: Set<string>): string {
-		const baseName = sanitizeFileName(title);
-		let suffix = 0;
-
-		while (true) {
-			const candidateName = suffix === 0 ? baseName : `${baseName} ${suffix}`;
-			const candidatePath = normalizePath(`${folderPath}/${candidateName}.md`);
-			const candidateKey = candidatePath.toLowerCase();
-
-			const exists = this.vault.getAbstractFileByPath(candidatePath) || this.vault.getAbstractFileByPathInsensitive(candidatePath);
-			if (!claimedPaths.has(candidateKey) && !exists) {
-				claimedPaths.add(candidateKey);
-				return candidatePath;
-			}
-
-			suffix++;
-		}
-	}
-
-	private resolveAttachmentUrl(url: string): string | null {
-		// Skip relative paths (orphaned refs from prior note app imports)
-		if (!url.startsWith('http://') && !url.startsWith('https://')) {
-			return null;
-		}
-
-		// Unwrap reflect.academy Next.js image proxy to fetch the underlying URL directly
-		try {
-			const parsed = new URL(url);
-			if (parsed.hostname === 'reflect.academy' && parsed.pathname === '/_next/image') {
-				const inner = parsed.searchParams.get('url');
-				if (inner) return inner;
-			}
-		}
-		catch { /* use original url */ }
-
-		return url;
-	}
-
-	private getErrorMessage(error: unknown): string {
-		const message = extractErrorMessage(error);
-		if (message) return message;
-		if (typeof error === 'string' && error.trim()) return error;
-		return 'Unknown error';
-	}
-
-	private isNonImageContentType(contentType: string): boolean {
-		if (!contentType) {
-			// No header at all: nothing to judge by; let the download proceed.
-			return false;
-		}
-		const normalized = contentType.toLowerCase();
-		// Generic binary types are how some storage backends serve real images.
-		return !normalized.startsWith('image/') && !normalized.includes('octet-stream');
-	}
-
-	private shouldRetryDownload(error: unknown): boolean {
-		if (error instanceof HttpStatusError) {
-			return error.status === 429 || error.status >= 500;
-		}
-
-		// fetch network failures surface as TypeError; requestUrl only as a message.
-		if (error instanceof TypeError) {
-			return true;
-		}
-
-		const message = this.getErrorMessage(error).toLowerCase();
-		return message.includes('network')
-			|| message.includes('timeout')
-			|| message.includes('timed out')
-			|| message.includes('fetch failed')
-			|| message.includes('econnreset');
-	}
-
-	private parseReflectExport(content: string): ReflectExport {
-		let parsed: unknown;
-
-		try {
-			parsed = JSON.parse(content);
-		}
-		catch (error) {
-			throw new Error(`Invalid Reflect JSON: ${this.getErrorMessage(error)}`);
-		}
-
-		return this.validateReflectExport(parsed);
-	}
-
-	private validateReflectExport(data: unknown): ReflectExport {
-		if (!data || typeof data !== 'object') {
-			throw new Error('Invalid Reflect export: top-level object expected.');
-		}
-
-		const parsed = data as Partial<ReflectExport>;
-		if (!Array.isArray(parsed.notes)) {
-			throw new Error('Invalid Reflect export: "notes" must be an array.');
-		}
-
-		for (let i = 0; i < parsed.notes.length; i++) {
-			const note = parsed.notes[i] as Partial<ReflectNote> | undefined;
-			if (!note || typeof note !== 'object') {
-				throw new Error(`Invalid Reflect export: note ${i + 1} is not an object.`);
-			}
-			if (typeof note.id !== 'string' || !note.id.trim()) {
-				throw new Error(`Invalid Reflect export: note ${i + 1} is missing "id".`);
-			}
-			if (typeof note.subject !== 'string') {
-				throw new Error(`Invalid Reflect export: note ${i + 1} is missing "subject".`);
-			}
-			if (typeof note.document_json !== 'string') {
-				throw new Error(`Invalid Reflect export: note ${i + 1} is missing "document_json".`);
-			}
-			if (typeof note.created_at !== 'string' || typeof note.updated_at !== 'string') {
-				throw new Error(`Invalid Reflect export: note ${i + 1} is missing timestamps.`);
+			catch (error) {
+				console.warn(`Could not preview Reflect export ${file.fullpath}`, error);
 			}
 		}
 
-		return parsed as ReflectExport;
+		return samples;
 	}
 
 	private async fetchAttachmentData(url: string): Promise<{ data: ArrayBuffer, contentType: string }> {
-		// Try fetch first, fall back to requestUrl (bypasses CORS in Electron)
-		try {
-			const response = await fetch(url, {
-				mode: 'cors',
-				referrerPolicy: 'no-referrer',
-			});
-			if (response.ok) {
-				return {
-					data: await response.arrayBuffer(),
-					contentType: response.headers.get('content-type') || '',
-				};
-			}
-		}
-		catch { /* fall through to requestUrl */ }
-
 		const response = await requestUrl({ url, throw: false });
 		if (response.status !== 200) {
 			throw new HttpStatusError(response.status);
 		}
 		return {
 			data: response.arrayBuffer,
-			contentType: this.getHeader(response.headers, 'content-type'),
+			contentType: getHeader(response.headers, 'content-type'),
 		};
 	}
 
-	private getHeader(headers: Record<string, string> | undefined, name: string): string {
-		// Header key casing is not guaranteed across platforms.
-		for (const [key, value] of Object.entries(headers || {})) {
-			if (key.toLowerCase() === name) {
-				return value;
-			}
-		}
-		return '';
-	}
-
 	private async downloadAttachment(
-		attachment: AttachmentInfo,
+		attachment: AttachmentRef,
 		sourcePath: string,
-		claimedAttachmentPaths: string[],
 		downloadedPathsByUrl: Map<string, string>,
 		ctx: ImportContext,
 	): Promise<string | null> {
-		const resolvedUrl = this.resolveAttachmentUrl(attachment.url);
-		if (!resolvedUrl) {
-			return null;
-		}
+		const resolvedUrl = resolveAttachmentUrl(attachment.url);
+		if (!resolvedUrl) return null;
 
 		const cachedPath = downloadedPathsByUrl.get(resolvedUrl);
-		if (cachedPath) {
-			return cachedPath;
-		}
+		if (cachedPath) return cachedPath;
 
 		let lastError: unknown;
 		for (let attempt = 0; attempt <= ATTACHMENT_RETRY_DELAYS_SECONDS.length; attempt++) {
-			if (ctx.isCancelled()) {
-				return null;
-			}
+			if (await ctx.shouldStop()) return null;
 			try {
 				const { data, contentType } = await this.fetchAttachmentData(resolvedUrl);
 
@@ -283,226 +279,150 @@ export class ReflectImporter extends FormatImporter {
 				// error page with HTTP 200; saving that as an image would corrupt
 				// the vault silently. Fail instead so the remote-URL fallback and
 				// the import log both reflect what happened.
-				if (attachment.isImage && this.isNonImageContentType(contentType)) {
-					throw new Error(`Expected image data but got '${contentType}'`);
+				if (attachment.isImage && isNonImageContentType(contentType)) {
+					throw new NonImageContentError(contentType);
 				}
 
 				// Note-provided filenames may carry characters that break vault
-				// paths or wikilinks; fall back to a generated name. An unusable
-				// name sanitizes to 'Untitled', which is equally worth replacing.
+				// paths or wikilinks; fall back to a generated name.
 				let name = attachment.fileName ? sanitizeFileName(attachment.fileName) : '';
 				if (!name || name === 'Untitled') {
 					name = `reflect-attachment-${Date.now()}`;
 				}
 				if (!parseFilePath(name).extension) {
-					name += this.getExtension(contentType, resolvedUrl, attachment.isImage);
+					name += '.' + inferAttachmentExtension(contentType, data, resolvedUrl, attachment.isImage);
 				}
 
-				// Respect vault attachment settings, including "Same folder as current file".
-				const filePath = await this.getAvailablePathForAttachment(name, claimedAttachmentPaths, sourcePath);
-				const parentPath = parseFilePath(filePath).parent;
-				if (parentPath) {
-					await this.createFolders(parentPath);
+				const { path, reuse } = await this.placeAttachment(name, sourcePath, async existing => {
+					if (existing.stat.size !== data.byteLength) return 'another';
+					return sameBytes(await this.vault.readBinary(existing), data) ? 'same' : 'another';
+				});
+
+				if (reuse) {
+					downloadedPathsByUrl.set(resolvedUrl, path);
+					ctx.reportSkipped(parseFilePath(path).name, i18n.reason.alreadyInVault());
+					return path;
 				}
 
-				await this.vault.createBinary(filePath, data);
-				claimedAttachmentPaths.push(filePath);
-				downloadedPathsByUrl.set(resolvedUrl, filePath);
-				ctx.reportAttachmentSuccess(parseFilePath(filePath).name);
-				return filePath;
+				try {
+					await this.writeAttachment(path, data);
+				}
+				catch (writeError) {
+					this.releasePath(path);
+					throw writeError;
+				}
+				downloadedPathsByUrl.set(resolvedUrl, path);
+				ctx.reportAttachmentSuccess(parseFilePath(path).name);
+				return path;
 			}
 			catch (error) {
 				lastError = error;
 
 				const delaySeconds = ATTACHMENT_RETRY_DELAYS_SECONDS[attempt];
-				if (delaySeconds === undefined || !this.shouldRetryDownload(error)) {
+				if (delaySeconds === undefined || !shouldRetryDownload(error)) {
 					break;
 				}
-				await this.pause(delaySeconds, 'attachment download retry backoff', ctx);
+				await this.backOff(delaySeconds, i18n.importer.reflectJson.reasonRetryDownload(), ctx);
 			}
 		}
 
-		console.error('Reflect attachment download failed', {
-			url: resolvedUrl,
-			fileName: attachment.fileName,
-			error: lastError,
-		});
-		ctx.reportFailed(attachment.fileName || attachment.url, this.getErrorMessage(lastError));
+		ctx.reportFailed(attachment.fileName || attachment.url, lastError);
 		return null;
 	}
 
-	private getExtension(mimeType: string, url: string, isImage: boolean): string {
-		const map: Record<string, string> = {
-			'image/png': '.png',
-			'image/jpeg': '.jpg',
-			'image/gif': '.gif',
-			'image/webp': '.webp',
-			'image/svg+xml': '.svg',
-			'image/bmp': '.bmp',
-			'image/avif': '.avif',
-			'application/pdf': '.pdf',
-			'audio/mpeg': '.mp3',
-			'audio/mp4': '.m4a',
-			'audio/x-m4a': '.m4a',
-			'audio/wav': '.wav',
-			'audio/x-wav': '.wav',
-			'audio/webm': '.weba',
-			'audio/ogg': '.ogg',
-			'audio/opus': '.opus',
-			'audio/flac': '.flac',
-			'audio/3gpp': '.3gp',
-			'video/mp4': '.mp4',
-			'video/webm': '.webm',
-			'video/ogg': '.ogv',
-			'video/quicktime': '.mov',
-			'video/x-matroska': '.mkv',
-		};
-		for (const [mime, ext] of Object.entries(map)) {
-			if (mimeType.includes(mime)) return ext;
-		}
-
-		// Unknown content type: prefer an extension already present in the URL.
-		const urlExtension = getUrlPathname(url).match(/\.[a-zA-Z0-9]{1,8}$/);
-		if (urlExtension) {
-			return urlExtension[0];
-		}
-		// Image nodes were historically saved as .png; generic files must not
-		// be mislabeled as images.
-		return isImage ? '.png' : '.bin';
-	}
-
-	async import(ctx: ImportContext) {
-		// Read option values once so toggling mid-import has no effect.
-		const shouldDownloadAttachments = this.downloadAttachments;
-		const shouldAddTagsFrontmatter = this.tagsFrontmatter;
-		const shouldAddDateFrontmatter = this.dateFrontmatter;
-		const shouldAddTitleFrontmatter = this.titleFrontmatter;
-
-		let { files } = this;
-		if (files.length === 0) {
-			new Notice('Please pick at least one file to import.');
+	async import(ctx: ImportContext): Promise<void> {
+		if (this.files.length === 0) {
+			new Notice(i18n.common.msgPickFile());
 			return;
 		}
 
-		let folder = await this.getOutputFolder();
+		const folder = await this.getOutputFolder();
 		if (!folder) {
-			new Notice('Please select a location to export to.');
+			new Notice(i18n.common.msgPickOutput());
 			return;
 		}
 
 		const userDNPFormat = this.getUserDNPFormat();
+		const downloadedPathsByUrl = new Map<string, string>();
+		const useCustomTitleTemplate = !!this.noteTitleTemplate && this.noteTitleTemplate !== '{{title}}';
 
-		for (let file of files) {
-			if (ctx.isCancelled()) return;
+		for (const file of this.files) {
+			if (await ctx.shouldStop()) return;
 
-			ctx.status('Reading ' + file.name);
+			ctx.status(i18n.common.statusProcessing({ name: file.name }));
 			let data: ReflectExport;
 			try {
-				data = this.parseReflectExport(await file.readText());
+				data = parseReflectExport(await file.readText());
 			}
 			catch (error) {
-				console.error('Failed to parse Reflect export', { file: file.name, error });
-				ctx.reportFailed(file.name, this.getErrorMessage(error));
+				ctx.reportFailed(file.name, error instanceof ReflectExportError
+					? i18n.importer.reflectJson.reasonInvalidJson()
+					: error);
 				continue;
 			}
 
-			// Phase 1: Build ID -> output path and backlink target maps
-			const idToSubject = new Map<string, string>();
-			const idToOutputPath = new Map<string, string>();
-			const claimedPaths = new Set<string>();
-			const claimedAttachmentPaths: string[] = [];
-			const downloadedPathsByUrl = new Map<string, string>();
+			// Phase 1: Plan every note path before writing so backlinks resolve to
+			// the exact target filename (including collision suffixes and moved notes).
+			const idToTarget = new Map<string, string>();
+			const plannedNotes: Array<{ note: ReflectNote, planned: PlannedNote, ctime?: number, mtime?: number }> = [];
+
 			for (const note of data.notes) {
-				const title = this.getNoteTitle(note, userDNPFormat);
-				const outputPath = this.getAvailableNotePath(folder.path, title, claimedPaths);
-				idToOutputPath.set(note.id, outputPath);
-				idToSubject.set(note.id, parseFilePath(outputPath).basename);
+				const title = getReflectNoteTitle(note, userDNPFormat);
+				const ctime = parseTimestamp(note.created_at);
+				const mtime = parseTimestamp(note.updated_at);
+				const planned = useCustomTitleTemplate
+					? await this.planTemplatedNote(folder, title, '', { sourceId: note.id, ctime, mtime })
+					: this.planNote(folder, title, note.id);
+				idToTarget.set(note.id, parseFilePath(planned.targetPath).basename);
+				plannedNotes.push({ note, planned, ctime, mtime });
 			}
 
-			const total = data.notes.length;
-			for (let i = 0; i < data.notes.length; i++) {
-				if (ctx.isCancelled()) return;
-				const note = data.notes[i];
+			const total = plannedNotes.length;
+			ctx.reportProgress(0, total);
+			for (let i = 0; i < total; i++) {
+				if (await ctx.shouldStop()) return;
+				const { note, planned, ctime, mtime } = plannedNotes[i];
 				const noteDisplayName = note.subject || note.id || 'Untitled';
 
-				ctx.status('Importing ' + noteDisplayName);
+				ctx.status(i18n.common.statusImportingNote({ name: noteDisplayName }));
 				try {
-					const convertOptions: ConvertOptions = {
-						stripInlineTags: shouldAddTagsFrontmatter,
-					};
-					const result = convertDocument(
-						note.document_json,
-						idToSubject,
-						note.subject,
-						convertOptions,
-					);
-					const outputPath = idToOutputPath.get(note.id);
-					if (!outputPath) {
-						throw new Error(`Missing output path for note ${note.id}`);
+					const disposition = this.preflightNote(ctx, planned, mtime);
+					if (leavesTheNoteAlone(disposition)) {
+						ctx.reportProgress(i + 1, total);
+						continue;
 					}
-					const outputName = parseFilePath(outputPath).basename;
 
-					// Build frontmatter
-					let content = result.markdown;
-					const frontMatter: FrontMatterCache = {
-						id: note.id,
-					};
-					if (shouldAddTitleFrontmatter) {
-						frontMatter['title'] = note.subject;
-					}
-					if (shouldAddTagsFrontmatter && result.tags.size > 0) {
-						// Tags were already sanitized during conversion.
-						frontMatter['tags'] = [...result.tags];
-					}
-					if (shouldAddDateFrontmatter) {
-						frontMatter['created'] = note.created_at;
-						frontMatter['updated'] = note.updated_at;
-					}
-					content = serializeFrontMatter(frontMatter) + content;
-
-					// Download attachments sequentially to avoid request bursts.
-					// Function replacers keep '$' sequences in paths and URLs literal.
-					for (const attachment of result.attachments) {
-						const localPath = shouldDownloadAttachments
-							? await this.downloadAttachment(attachment, outputPath, claimedAttachmentPaths, downloadedPathsByUrl, ctx)
-							: null;
-						if (localPath) {
-							// Embed only what Obsidian can render; judged from the file
-							// actually saved, so mime/extension inference is respected.
-							const embed = EMBEDDABLE_EXTENSIONS.test(localPath) ? '!' : '';
-							content = content.replace(attachment.placeholder, () => `${embed}[[${localPath}]]`);
-						}
-						else if (attachment.isImage) {
-							// External markdown embeds only render for images.
-							content = content.replace(attachment.placeholder, () => `![](${attachment.url})`);
-						}
-						else {
-							const label = escapeMarkdownLinkText(attachment.fileName || attachment.url);
-							content = content.replace(attachment.placeholder, () => `[${label}](${attachment.url})`);
+					const doc = parseProseMirrorDocument(note.document_json);
+					if (this.downloadAttachments) {
+						for (const attachment of extractAttachments(doc)) {
+							if (await ctx.shouldStop()) return;
+							await this.downloadAttachment(attachment, planned.targetPath, downloadedPathsByUrl, ctx);
 						}
 					}
 
-					let mdFile: TFile;
-					const existing = this.vault.getAbstractFileByPath(outputPath);
-					if (existing instanceof TFile) {
-						await this.vault.modify(existing, content);
-						mdFile = existing;
-					}
-					else {
-						mdFile = await this.vault.create(outputPath, content);
-					}
-
-					// Preserve timestamps
-					await this.vault.append(mdFile, '', {
-						ctime: new Date(note.created_at).getTime(),
-						mtime: new Date(note.updated_at).getTime(),
+					const result = convertDocument(doc, idToTarget, note.subject, {
+						stripInlineTags: this.tagsAsProperties,
+						resolveAttachment: this.downloadAttachments
+							? attachment => {
+								const resolvedUrl = resolveAttachmentUrl(attachment.url);
+								return resolvedUrl ? downloadedPathsByUrl.get(resolvedUrl) ?? null : null;
+							}
+							: undefined,
 					});
 
-					ctx.reportNoteSuccess(outputName);
+					const content = formatNoteMarkdown(result.markdown, result.tags, this.tagsAsProperties);
+					const { written } = await this.writePlannedNote(ctx, planned, content, {
+						ctime,
+						mtime,
+						sourceId: note.id,
+						disposition,
+					});
+					if (written) {
+						ctx.reportNoteSuccess(parseFilePath(planned.targetPath).basename);
+					}
 				}
 				catch (error) {
-					console.error('Failed to import Reflect note', { noteId: note.id, error });
-					ctx.reportFailed(noteDisplayName, this.getErrorMessage(error));
+					ctx.reportFailed(noteDisplayName, error);
 				}
 				ctx.reportProgress(i + 1, total);
 			}
