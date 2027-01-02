@@ -15,6 +15,7 @@ import {
 	Ink,
 	InkStroke,
 	ListInfo,
+	MathObject,
 	Outline,
 	Page,
 	Paragraph,
@@ -256,6 +257,7 @@ function buildParagraph(space: MaterializedObjectSpace, item: RevisionStoreObjec
 	const text = readString(item, Property.richEditTextUnicode) ?? readSingleByteString(item, Property.textExtendedAscii) ?? '';
 	const boundaries = readUInt32Array(item, Property.textRunIndex);
 	const styles = readReferences(item, Property.textRunFormatting);
+	const runData = findProperty(item.propertySet, Property.textRunData)?.childPropertySets;
 
 	const runs: TextRun[] = [];
 	let start = 0;
@@ -267,6 +269,8 @@ function buildParagraph(space: MaterializedObjectSpace, item: RevisionStoreObjec
 
 		const run: TextRun = { text: text.slice(start, end) };
 		if (index < styles.length) applyTextStyle(run, space.getObject(styles[index]));
+		const mathObject = readMathObject(runData?.[index]);
+		if (mathObject) run.mathObject = mathObject;
 		runs.push(run);
 		start = end;
 	}
@@ -304,6 +308,22 @@ function liftHyperlinkFields(runs: TextRun[]): void {
 		run.hyperlinkUrl ??= pending;
 		pending = undefined;
 	}
+}
+
+/** The type of plain equation text, which opens no part. */
+const MATH_PLAIN_TEXT = 0x90000000;
+
+function readMathObject(data: PropertySet | undefined): MathObject | undefined {
+	const scalar = (propertyId: number) => findProperty(data, propertyId)?.scalarValue;
+	const type = scalar(Property.mathInlineObjectType);
+	if (type === undefined || type >>> 0 === MATH_PLAIN_TEXT) return undefined;
+
+	return {
+		type,
+		character: scalar(Property.mathInlineObjectChar),
+		closing: scalar(Property.mathInlineObjectChar1),
+		align: scalar(Property.mathInlineObjectAlign),
+	};
 }
 
 function applyTextStyle(run: TextRun, style: RevisionStoreObject | undefined): void {
