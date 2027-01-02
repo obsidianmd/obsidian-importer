@@ -2242,6 +2242,10 @@ translation={{path}} já está no cofre, com o mesmo tamanho (importação incre
 original=HTTP {{status}}
 translation=HTTP {{status}}
 
+[importer.notion-api.reason-incomplete-download]
+original=incomplete download ({{received}} of {{expected}} bytes)
+translation=
+
 [importer.notion-api.reason-meeting-notes-pending]
 original=Notion has not finished generating them ({{status}})
 translation=Notion ainda não terminou de gerá-las ({{status}})

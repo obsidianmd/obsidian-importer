@@ -38,9 +38,11 @@ const RETRYABLE_NETWORK_ERRORS = /ERR_CONNECTION_RESET|ERR_CONNECTION_CLOSED|ERR
 async function requestAttachment(
 	attachment: NotionAttachment,
 	filename: string,
-	ctx: ImportContext
+	ctx: ImportContext,
+	bypassCache = false
 ): Promise<RequestUrlResponse> {
 	const notionHosted = attachment.type === 'file';
+	const headers = bypassCache ? { 'Cache-Control': 'no-cache' } : undefined;
 
 	for (let attempt = 0; ; attempt++) {
 		const lastTry = attempt >= MAX_ATTACHMENT_RETRIES;
@@ -49,7 +51,12 @@ async function requestAttachment(
 		let failure: string;
 
 		try {
-			answer = await requestUrl({ url: attachment.url, method: 'GET', throw: false });
+			answer = await requestUrl({
+				url: attachment.url,
+				method: 'GET',
+				...(headers ? { headers } : {}),
+				throw: false,
+			});
 			if (lastTry || !worthAnotherTry(answer.status, notionHosted)) return answer;
 
 			failure = `HTTP ${answer.status}`;
@@ -136,9 +143,12 @@ export async function downloadAttachment(
 		ctx.status(i18n.importer.notionApi.statusDownloadingAttachment({ name: filename }));
 
 		const probe = context.rangeProbe ??= { answered: true };
+		let didRangeProbe = false;
+		let probed: { size: number, contentType?: string } | null = null;
 
 		if (reuseExistingAttachments && !isDataUrl && probe.answered) {
-			const probed = await probeAttachmentSize(attachment.url, probe);
+			didRangeProbe = true;
+			probed = await probeAttachmentSize(attachment.url, probe);
 
 			if (probed) {
 				const probedName = withInferredExtension(filename, probed.contentType, fromPageTitle);
@@ -156,7 +166,7 @@ export async function downloadAttachment(
 			downloaded = decodeDataUrl(attachment.url);
 		}
 		else {
-			const response = await requestAttachment(attachment, filename, ctx);
+			const response = await requestAttachment(attachment, filename, ctx, didRangeProbe);
 
 			if (response.status !== 200) {
 				console.error(`Failed to download attachment "${filename}": ${response.status}`);
@@ -164,6 +174,21 @@ export async function downloadAttachment(
 					attachment,
 					filename,
 					i18n.importer.notionApi.reasonHttpStatus({ status: response.status }),
+					ctx
+				);
+			}
+
+			if (probed && response.arrayBuffer.byteLength < probed.size) {
+				console.error(
+					`Incomplete download for attachment "${filename}": got ${response.arrayBuffer.byteLength} of ${probed.size} bytes`
+				);
+				return reportUndownloadable(
+					attachment,
+					filename,
+					i18n.importer.notionApi.reasonIncompleteDownload({
+						received: response.arrayBuffer.byteLength,
+						expected: probed.size,
+					}),
 					ctx
 				);
 			}
@@ -240,7 +265,13 @@ function isFileExistsError(error: unknown): boolean {
 
 async function probeAttachmentSize(url: string, probe: { answered: boolean }): Promise<{ size: number, contentType?: string } | null> {
 	// Presigned S3 URLs may reject HEAD, so request only the first byte.
-	const response = await requestUrl({ url, method: 'GET', headers: { Range: 'bytes=0-0' }, throw: false });
+	// Ask the HTTP cache not to store the 1-byte partial response so a full GET cannot replay it.
+	const response = await requestUrl({
+		url,
+		method: 'GET',
+		headers: { Range: 'bytes=0-0', 'Cache-Control': 'no-store' },
+		throw: false,
+	});
 
 	if (response.status !== 206) {
 		// A 200 response ignored the range and downloaded the whole file.
