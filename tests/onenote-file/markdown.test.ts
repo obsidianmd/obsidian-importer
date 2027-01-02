@@ -453,8 +453,34 @@ test('a backslash before a dollar sign is kept', async () => {
 	assert.equal(await render(para('echo \\$HOME')), 'echo \\\\\\$HOME');
 });
 
+test('asterisks in text do not become emphasis', async () => {
+	assert.equal(await render(para('for d in seg*; do ls tmp*; done')), 'for d in seg\\*; do ls tmp\\*; done');
+	// Obsidian's reading view pairs asterisks even when they stand between spaces.
+	assert.equal(await render(para('a * b * c')), 'a \\* b \\* c');
+	assert.equal(await render(para([{ text: '*.txt', bold: true }])), '**\\*.txt**');
+});
+
+test('underscores are escaped only where they could become emphasis', async () => {
+	assert.equal(await render(para("cut -d'_' -f1")), "cut -d'\\_' -f1");
+	assert.equal(await render(para('a_b_/c')), 'a_b\\_/c');
+	assert.equal(await render(para('__init__.py')), '\\_\\_init\\_\\_.py');
+});
+
+test('a backslash that Markdown would hide is kept', async () => {
+	assert.equal(await render(para('find . \\( -name a \\) -exec vim {} \\;')), 'find . \\\\( -name a \\\\) -exec vim {} \\\\;');
+	assert.equal(await render(para('find -name \\*.txt')), 'find -name \\\\\\*.txt');
+	assert.equal(await render(para([{ text: 'a\\' }, { text: 'b', bold: true }])), 'a\\\\**b**');
+	assert.equal(await render(para('C:\\Users\\me')), 'C:\\Users\\me');
+});
+
+test('a web address in text is left as it is', async () => {
+	assert.equal(await render(para('see https://example.com/a_/*?b=$c now')), 'see https://example.com/a_/*?b=$c now');
+	assert.equal(
+		await render(para([{ text: 'https://example.com/a_/b', hyperlinkUrl: 'https://example.com/a_/b' }])),
+		'[https://example.com/a\\_/b](https://example.com/a_/b)');
+});
+
 test('ordinary prose is left unmarked', async () => {
-	assert.equal(await render(para('a * b * c')), 'a * b * c');
 	assert.equal(await render(para('file_name_here')), 'file_name_here');
 	assert.equal(await render(para('2 - 1 = 1')), '2 - 1 = 1');
 });

@@ -161,12 +161,18 @@ export function nextNonBlankLine(lines: string[], from: number): string | undefi
 	return undefined;
 }
 
+// A web address, which would keep any backslash added to it, or a character to
+// escape: a marker, an underscore, or a backslash Markdown would drop.
+const INLINE_SYNTAX = /\b(?:https?:\/\/|www\.)[^\s<>"'`[\]]+|[[\]`<$*]|_|\\(?=[!-/:-@[-`{-~\r\n]|$)/g;
+
 /** Escapes plain text that Markdown would reinterpret structurally. */
-export function escapeInline(text: string): string {
-	return text
-		.replace(/[[\]`<]/g, '\\$&')
-		// Backslashes before a dollar sign are doubled, or they would undo its escape.
-		.replace(/(\\*)\$/g, '$1$1\\$$');
+export function escapeInline(text: string, inLink = false): string {
+	return text.replace(INLINE_SYNTAX, (match: string, offset: number) => {
+		if (match.length > 1) return inLink ? match.replace(/[$*_]/g, '\\$&') : match;
+		// An underscore between letters or digits, as in file_name, is never emphasis.
+		if (match === '_' && /[a-z0-9]/i.test(text[offset - 1] ?? '') && /[a-z0-9]/i.test(text[offset + 1] ?? '')) return match;
+		return `\\${match}`;
+	});
 }
 
 export function escapeLineStart(line: string): string {

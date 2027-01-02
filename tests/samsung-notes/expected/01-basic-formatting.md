@@ -27,7 +27,7 @@ Percentage: 87.5%
 
 Punctuation and symbols
 
-ASCII: ! " # \$ % & ' ( ) * + , - . / : ; &lt; = &gt; ? @ \[ \] ^ _ { | } ~
+ASCII: ! " # \$ % & ' ( ) \* + , - . / : ; &lt; = &gt; ? @ \[ \] ^ \_ { | } ~
 Typography: en-dash – em-dash — ellipsis … curly quotes “hello” and ‘world’
 Math: + - × ÷ = ≠ ≤ ≥ ± ∞ √ π
 Legal: © 2026 Example Company® — Compatibility Test™
