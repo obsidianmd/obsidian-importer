@@ -7,15 +7,23 @@ import {
 	Client,
 	BlockObjectResponse,
 	DatabaseObjectResponse,
+	DataSourceViewObjectResponse,
+	GetDataSourceResponse,
 	PageObjectResponse,
 	PartialPageObjectResponse
 } from '@notionhq/client';
 import { normalizePath, stringifyYaml, BasesConfigFile, TFile } from 'obsidian';
-import { ImportContext } from '../../main';
-import { sanitizeFileName } from '../../util';
+import { ImportContext } from '../../import-context';
+import { sanitizeFileName, getUniqueFilePath, updatePropertyTypes } from '../../util';
+import { i18n } from '../../i18n';
 import { parseFilePath } from '../../filesystem';
-import { getUniqueFolderPath, getUniqueFilePath, updatePropertyTypes } from './vault-helpers';
-import { makeNotionRequest } from './api-helpers';
+import {
+	dataSourceOwnerId,
+	fetchAllBlocks,
+	makeNotionRequest,
+	retrieveDataSource,
+	retrieveOwnedDataSource
+} from './api-helpers';
 import { canConvertFormula, convertNotionFormulaToObsidian, getNotionFormulaExpression } from './formula-converter';
 import {
 	DatabaseInfo,
@@ -24,10 +32,13 @@ import {
 	RollupConfig,
 	CreateBaseFileParams,
 	GenerateBaseFileContentParams,
-	DatabaseImportResult
+	DatabaseImportResult,
+	NotionProperties,
+	BasePropertyMapping
 } from './types';
 import { extractPlaceholderIds, createPlaceholder, PlaceholderType } from './utils';
-import type { FormulaImportStrategy } from '../notion-api';
+import { kanbanViews } from './views';
+import type { FormulaImportStrategy } from '../../base';
 
 /**
  * Obsidian property types that are supported
@@ -40,6 +51,68 @@ const OBSIDIAN_PROPERTY_TYPES = {
 	NUMBER: 'number',
 	TEXT: 'text',
 };
+
+/** Higher concurrency caused late request timeouts in large imports. */
+export const DATABASE_PAGE_PREFETCH = 4;
+
+export async function importDatabasePages(
+	pages: PageObjectResponse[],
+	client: Client,
+	ctx: ImportContext,
+	parentPath: string,
+	databaseTag: string,
+	importPage: DatabaseProcessingContext['importPageCallback'],
+	shouldPrefetchBlocks?: DatabaseProcessingContext['shouldPrefetchDatabaseBlocks'],
+): Promise<void> {
+	const blocks = new Map<number, Promise<BlockObjectResponse[]>>();
+	const decisions = new Map<number, Promise<void>>();
+
+	const prefetch = (index: number): Promise<void> => {
+		if (index >= pages.length) return Promise.resolve();
+		const existing = decisions.get(index);
+		if (existing) return existing;
+
+		const decision = (async () => {
+			let needed = true;
+			try {
+				needed = await shouldPrefetchBlocks?.(pages[index], parentPath, databaseTag) ?? true;
+			}
+			catch {
+				// The page import will report any title or matching error itself.
+			}
+			if (!needed) return;
+
+			const request = fetchAllBlocks(client, pages[index].id, ctx);
+			// Prevent unhandled rejections if the import stops before consuming this request.
+			void request.catch(() => undefined);
+			blocks.set(index, request);
+		})();
+		decisions.set(index, decision);
+		return decision;
+	};
+
+	for (let index = 0; index < pages.length; index++) {
+		if (await ctx.shouldStop()) break;
+
+		const window: Promise<void>[] = [];
+		for (let ahead = index; ahead < index + DATABASE_PAGE_PREFETCH; ahead++) window.push(prefetch(ahead));
+		await Promise.all(window);
+
+		const page = pages[index];
+		const prefetchedBlocks = blocks.get(index);
+		blocks.delete(index);
+		decisions.delete(index);
+		await importPage(page.id, parentPath, databaseTag, undefined, page, prefetchedBlocks);
+	}
+}
+
+export const LINKED_DATABASE_COMMENT = '<!-- Linked database (not supported by Notion API) -->';
+
+export class LinkedDatabaseError extends Error {
+	constructor() {
+		super('Linked database (not supported by Notion API)');
+	}
+}
 
 /**
  * Convert a child_database block to Markdown
@@ -79,16 +152,9 @@ export async function convertChildDatabase(
 	catch (error) {
 		const errorMsg = error instanceof Error ? error.message : String(error);
 
-		// Check if this is a linked database error
-		// According to Notion's official documentation, linked databases are not supported by the API
-		// They will have empty data_sources array and should be skipped
-		// Note: Linked databases always have "Untitled" as their title
+		// Linked databases are not supported by the API
 		// See: https://developers.notion.com/docs/working-with-databases#linked-databases
-		if (errorMsg.includes('Linked database') ||
-			errorMsg.includes('not supported by Notion API')) {
-			console.log(`Skipping linked database (block ID: ${databaseId})`);
-			return `<!-- Linked database (not supported by Notion API) -->`;
-		}
+		if (error instanceof LinkedDatabaseError) return LINKED_DATABASE_COMMENT;
 
 		// Check for other permission/access errors that might indicate a linked view
 		const isLinkedViewError = (
@@ -99,13 +165,16 @@ export async function convertChildDatabase(
 		);
 
 		if (isLinkedViewError) {
-			console.log(`Skipping linked database view (block ID: ${databaseId}) - this is a reference to an existing database`);
+			console.warn(`Skipping linked database view (block ID: ${databaseId}) - this is a reference to an existing database`);
 			return `<!-- Linked database view (skipped - references an existing database) -->`;
 		}
 
 		// This is a real error, not a linked database
 		console.error(`Failed to convert database "${databaseTitle}":`, error);
-		context.ctx.reportFailed(`Database: ${databaseTitle}`, errorMsg);
+		context.ctx.reportFailed(
+			i18n.importer.notionApi.labelDatabaseWithId({ title: databaseTitle, id: databaseId }),
+			errorMsg
+		);
 		return `<!-- Failed to import database: ${errorMsg} -->`;
 	}
 }
@@ -124,9 +193,7 @@ export async function queryAllDatabasePages(
 
 	do {
 		// In Notion API v2025-09-03, use dataSources.query instead of databases.query
-		// Using 'any' for response because the Notion API returns a paginated response with complex structure
-		// and we only need to access .results and .has_more properties which are consistent across versions.
-		const response: any = await makeNotionRequest(
+		const response = await makeNotionRequest(
 			() => client.dataSources.query({
 				data_source_id: databaseId,
 				start_cursor: cursor,
@@ -135,9 +202,8 @@ export async function queryAllDatabasePages(
 			ctx
 		);
 
-		// Filter to get full page objects
 		const fullPages = response.results.filter(
-			(page: PageObjectResponse | PartialPageObjectResponse): page is PageObjectResponse => page.object === 'page'
+			(page): page is PageObjectResponse => page.object === 'page' && 'properties' in page
 		);
 
 		pages.push(...fullPages);
@@ -158,6 +224,16 @@ function extractDatabaseTitle(database: DatabaseObjectResponse): string {
 	return 'Untitled Database';
 }
 
+function alreadyImported(database: DatabaseInfo): DatabaseImportResult {
+	return {
+		sanitizedTitle: database.title,
+		baseFilePath: database.baseFilePath,
+		databasePages: [],
+		dataSourceId: database.dataSourceId,
+		dataSourceProperties: database.properties,
+	};
+}
+
 /**
  * Core database import logic (shared between convertChildDatabase and importUnimportedDatabase)
  * This function handles the actual database import process without the wrapper logic
@@ -176,11 +252,20 @@ export async function importDatabaseCore(
 		processedDatabases,
 		relationPlaceholders,
 		importPageCallback,
+		shouldPrefetchDatabaseBlocks,
 		onPagesDiscovered,
-		databasePropertyName = 'base'
+		onBaseFileWritten,
+		databasePropertyName = 'base',
+		databaseLookups,
+		kanban = false,
+		coverPropertyName = 'cover',
 	} = context;
 
+	const knownDatabase = processedDatabases.get(databaseId);
+	if (knownDatabase) return alreadyImported(knownDatabase);
+
 	let dataSourceId: string;
+	let dataSource: GetDataSourceResponse;
 	let sanitizedTitle: string = 'Untitled Database'; // Default value
 
 	if (isDataSourceId) {
@@ -189,39 +274,37 @@ export async function importDatabaseCore(
 		dataSourceId = databaseId;
 
 		// We'll get the title from dataSources.retrieve() below
-		ctx.status(`Processing database from data source: ${dataSourceId}...`);
+		ctx.status(i18n.importer.notionApi.statusProcessingDataSource({ id: dataSourceId }));
+		dataSource = await retrieveDataSource(client, dataSourceId, ctx, databaseLookups);
 	}
 	else {
 		// Traditional flow: get database first, then extract data_source_id
-		const database = await makeNotionRequest(
-			() => client.databases.retrieve({ database_id: databaseId }) as Promise<DatabaseObjectResponse>,
-			ctx
-		);
+		// If the data source cannot be retrieved, no folder is created
+		const owned = await retrieveOwnedDataSource(client, databaseId, ctx, databaseLookups);
 
-		// Extract database title
-		const databaseTitle = extractDatabaseTitle(database);
-		sanitizedTitle = sanitizeFileName(databaseTitle || 'Untitled Database');
-
-		ctx.status(`Processing database: ${sanitizedTitle}...`);
-
-		// Check if this is a linked database (no data sources)
-		// According to Notion's official documentation, linked databases are not supported by the API
-		// and will have an empty data_sources array
-		// Note: Linked databases always have "Untitled" as their title
-		if (!database.data_sources || database.data_sources.length === 0) {
-			const errorMsg = 'Linked database (not supported by Notion API)';
-			console.warn(`Skipping linked database (ID: ${databaseId}): ${errorMsg}`);
-			throw new Error(errorMsg);
+		// Linked databases are not supported by the API. Importing one would
+		// write the rows of the database it shows a second time, under the view.
+		if (!owned) {
+			console.warn(`Skipping linked database (ID: ${databaseId})`);
+			throw new LinkedDatabaseError();
 		}
 
-		dataSourceId = database.data_sources[0].id;
+		// Extract database title
+		const databaseTitle = extractDatabaseTitle(owned.database);
+		sanitizedTitle = sanitizeFileName(databaseTitle || 'Untitled Database');
+
+		ctx.status(i18n.importer.notionApi.statusProcessingDatabase({ title: sanitizedTitle }));
+
+		dataSource = owned.dataSource;
+		dataSourceId = owned.database.data_sources[0].id;
 	}
 
-	// Try to retrieve data source - if this fails, don't create folder
-	const dataSource = await makeNotionRequest(
-		() => client.dataSources.retrieve({ data_source_id: dataSourceId }),
-		ctx
-	);
+	// The same rows can be asked for by database ID and by data-source ID.
+	const knownSource = processedDatabases.get(dataSourceId);
+	if (knownSource) {
+		processedDatabases.set(databaseId, knownSource);
+		return alreadyImported(knownSource);
+	}
 
 	// Get data source properties
 	let dataSourceProperties: Record<string, any> = dataSource.properties || {};
@@ -238,13 +321,16 @@ export async function importDatabaseCore(
 				: null) ||
 			'Untitled Database';
 		sanitizedTitle = sanitizeFileName(dataSourceTitle);
-		ctx.status(`Processing database: ${sanitizedTitle}...`);
+		ctx.status(i18n.importer.notionApi.statusProcessingDatabase({ title: sanitizedTitle }));
 	}
 
 	// Query database to get all pages - if this fails, don't create folder
 	const databasePages = await queryAllDatabasePages(client, dataSourceId, ctx);
 
-	ctx.status(`Found ${databasePages.length} pages in database ${sanitizedTitle}`);
+	ctx.status(i18n.importer.notionApi.statusFoundPages({
+		pages: i18n.nouns.pageWithCount({ count: databasePages.length }),
+		title: sanitizedTitle,
+	}));
 
 	// Query database templates (these appear in search but not in database pages)
 	let templatePages: Array<{ id: string, name: string }> = [];
@@ -255,7 +341,10 @@ export async function importDatabaseCore(
 		);
 		templatePages = templatesResponse.templates || [];
 		if (templatePages.length > 0) {
-			ctx.status(`Found ${templatePages.length} template(s) in database ${sanitizedTitle}`);
+			ctx.status(i18n.importer.notionApi.statusFoundTemplates({
+				templates: i18n.nouns.templateWithCount({ count: templatePages.length }),
+				title: sanitizedTitle,
+			}));
 		}
 	}
 	catch (error) {
@@ -263,9 +352,8 @@ export async function importDatabaseCore(
 		// Continue even if template fetching fails
 	}
 
-	// Notify about discovered pages (if callback provided)
 	if (onPagesDiscovered) {
-		onPagesDiscovered(databasePages.length);
+		onPagesDiscovered(databasePages.map(page => page.id));
 	}
 
 	// Only create database folder after successfully validating data source and querying pages
@@ -281,38 +369,62 @@ export async function importDatabaseCore(
 	}
 	else {
 		// Create new folder with unique name if needed
-		databaseFolderPath = getUniqueFolderPath(vault, currentPageFolderPath, sanitizedTitle);
+		databaseFolderPath = getUniqueFilePath(vault, currentPageFolderPath, sanitizedTitle);
 		await vault.createFolder(normalizePath(databaseFolderPath));
 	}
 
 	// Create .base file before importing pages
 	// This allows pages to reference the .base file in their frontmatter
+	const ownerId = isDataSourceId ? dataSourceOwnerId(dataSource) : databaseId;
+	const views = kanban && ownerId ? await retrieveDatabaseViews(client, ownerId, dataSourceId, ctx) : [];
+
 	const baseFilePath = await createBaseFile({
 		vault,
 		databaseName: sanitizedTitle,
 		databaseFolderPath,
 		dataSourceProperties,
 		formulaStrategy,
-		databasePropertyName
+		databasePropertyName,
+		views,
+		coverPropertyName,
 	});
+	onBaseFileWritten?.(baseFilePath);
+
+	// Register before walking rows: a row can hold this database again, and
+	// must find it rather than start a second import of the same rows.
+	const databaseInfo: DatabaseInfo = {
+		id: databaseId,
+		title: sanitizedTitle,
+		folderPath: databaseFolderPath,
+		baseFilePath: baseFilePath,
+		properties: dataSourceProperties,
+		dataSourceId: dataSourceId,
+	};
+	for (const id of [databaseId, dataSourceId, dataSourceOwnerId(dataSource)]) {
+		if (id) processedDatabases.set(id, databaseInfo);
+	}
 
 	// Extract .base file name for database tag (e.g., "Database name.base")
 	const { basename: baseFileName } = parseFilePath(baseFilePath);
 	const baseFileTag = `${baseFileName}.base`;
 
-	// Import each database page with .base file tag
-	for (const page of databasePages) {
-		if (ctx.isCancelled()) break;
-		await importPageCallback(page.id, databaseFolderPath, baseFileTag);
-	}
+	await importDatabasePages(
+		databasePages,
+		client,
+		ctx,
+		databaseFolderPath,
+		baseFileTag,
+		importPageCallback,
+		shouldPrefetchDatabaseBlocks,
+	);
 
 	// Import database template pages (if any)
 	// Templates are stored in the same folder as database pages
 	if (templatePages.length > 0) {
 		// Import each template page to the database folder
 		for (const template of templatePages) {
-			if (ctx.isCancelled()) break;
-			ctx.status(`Importing template: ${template.name}...`);
+			if (await ctx.shouldStop()) break;
+			ctx.status(i18n.importer.notionApi.statusImportingTemplate({ name: template.name }));
 			// Template pages should not have database tag (they are templates, not database entries)
 			// Use custom file name format: {Database name} {Template name}
 			const templateFileName = `${sanitizedTitle} ${template.name}`;
@@ -326,17 +438,6 @@ export async function importDatabaseCore(
 	const propertyTypes = extractPropertyTypesForTypesJson(dataSourceProperties, databasePages);
 	updatePropertyTypes(context.app, propertyTypes);
 	
-	// Record database information
-	const databaseInfo: DatabaseInfo = {
-		id: databaseId,
-		title: sanitizedTitle,
-		folderPath: databaseFolderPath,
-		baseFilePath: baseFilePath,
-		properties: dataSourceProperties,
-		dataSourceId: dataSourceId,
-	};
-	processedDatabases.set(databaseId, databaseInfo);
-
 	// Process relation properties
 	await processRelationProperties(
 		databasePages,
@@ -345,6 +446,44 @@ export async function importDatabaseCore(
 	);
 
 	return { sanitizedTitle, baseFilePath, databasePages, dataSourceId, dataSourceProperties };
+}
+
+/**
+ * The database's own views of one of its data sources, or none if Notion
+ * won't list them. Listing by data source instead would also return linked
+ * views of it on other pages.
+ */
+async function retrieveDatabaseViews(
+	client: Client,
+	databaseId: string,
+	dataSourceId: string,
+	ctx: ImportContext
+): Promise<DataSourceViewObjectResponse[]> {
+	const views: DataSourceViewObjectResponse[] = [];
+	const sourceId = dataSourceId.replace(/-/g, '');
+
+	try {
+		let cursor: string | undefined;
+		do {
+			const response = await makeNotionRequest(
+				() => client.views.list({ database_id: databaseId, start_cursor: cursor }),
+				ctx
+			);
+			for (const { id } of response.results) {
+				const view = await makeNotionRequest(() => client.views.retrieve({ view_id: id }), ctx);
+				if ('name' in view && (!view.data_source_id || view.data_source_id.replace(/-/g, '') === sourceId)) {
+					views.push(view);
+				}
+			}
+			cursor = response.has_more ? response.next_cursor ?? undefined : undefined;
+		} while (cursor);
+	}
+	catch (error) {
+		console.warn(`Failed to fetch views for database ${databaseId}:`, error);
+		return [];
+	}
+
+	return views;
 }
 
 /**
@@ -357,7 +496,9 @@ export async function createBaseFile(params: CreateBaseFileParams): Promise<stri
 		databaseFolderPath,
 		dataSourceProperties,
 		formulaStrategy = 'hybrid',
-		databasePropertyName = 'base'
+		databasePropertyName = 'base',
+		views,
+		coverPropertyName,
 	} = params;
 
 	// Generate .base file content
@@ -365,13 +506,17 @@ export async function createBaseFile(params: CreateBaseFileParams): Promise<stri
 		databaseName,
 		dataSourceProperties,
 		formulaStrategy,
-		databasePropertyName
+		databasePropertyName,
+		views,
+		coverPropertyName,
 	});
 
 	// Create or update .base file in the database folder (same level as database pages)
 	const baseFilePath = normalizePath(`${databaseFolderPath}/${databaseName}.base`);
 
-	// For incremental import: update existing .base file if it exists
+	// Nothing here reads duplicateHandling, deliberately: "Skip" is about not
+	// writing over notes, and a .base is generated from the schema, which a
+	// stale view of is no use to anyone.
 	// Use adapter.exists for reliable check
 	if (await vault.adapter.exists(baseFilePath)) {
 		// Update existing .base file with latest database properties
@@ -403,10 +548,12 @@ function generateBaseFileContent(params: GenerateBaseFileContentParams): string 
 		dataSourceProperties,
 		formulaStrategy = 'hybrid',
 		databasePropertyName = 'base',
+		views = [],
+		coverPropertyName = 'cover',
 	} = params;
 
 	// Map Notion properties to Obsidian properties
-	const { formulas, regularProperties, titlePropertyName } = mapDatabaseProperties(dataSourceProperties, formulaStrategy);
+	const { formulas, regularProperties, titlePropertyName, keyById } = mapDatabaseProperties(dataSourceProperties, formulaStrategy);
 	
 	// Build the order array for views
 	// Always use 'file.name' as the first column (it will display with custom displayName if set)
@@ -426,13 +573,15 @@ function generateBaseFileContent(params: GenerateBaseFileContentParams): string 
 			and: [
 				`note["${databasePropertyName}"] == link("${databaseName}.base")`
 			]
-		} as any
+		}
 	};
 
 	// Add formulas if there are any
 	if (formulas.length > 0) {
 		baseConfig.formulas = {};
 		for (const item of formulas) {
+			if (!item.config.formula) continue;
+
 			// Extract the formula name (remove "formula." prefix)
 			const formulaName = item.key.replace(/^formula\./, '');
 			baseConfig.formulas[formulaName] = item.config.formula;
@@ -464,7 +613,7 @@ function generateBaseFileContent(params: GenerateBaseFileContentParams): string 
 		type: 'table',
 		name: 'Table View',
 		order: orderColumns
-	}];
+	}, ...kanbanViews(views, dataSourceProperties, keyById, coverPropertyName)];
 
 	// Convert to YAML with title comment
 	return `# ${databaseName}\n\n${stringifyYaml(baseConfig)}`;
@@ -476,24 +625,19 @@ function generateBaseFileContent(params: GenerateBaseFileContentParams): string 
  * @param formulaStrategy - How to handle formula properties
  * @returns Object with separate arrays for formulas and regular properties
  */
-/**
- * Map database properties to Dataview format
- * @param dataSourceProperties - Using 'any' because Notion's database property schema has many variants
- * @param formulaStrategy - Strategy for handling formula properties
- * @returns Object with formulas and regularProperties arrays, each using 'any' for config because
- *          property configurations vary widely by type (text, number, select, formula, relation, etc.)
- */
 function mapDatabaseProperties(
-	dataSourceProperties: Record<string, any>,
+	dataSourceProperties: NotionProperties,
 	formulaStrategy: FormulaImportStrategy = 'hybrid'
 ): {
-	formulas: Array<{ key: string, config: any }>;
-	regularProperties: Array<{ key: string, config: any }>;
+	formulas: Array<{ key: string, config: BasePropertyMapping }>;
+	regularProperties: Array<{ key: string, config: BasePropertyMapping }>;
 	titlePropertyName: string | null;
+	/** Each property's column in the base, by Notion property ID. */
+	keyById: Map<string, string>;
 } {
 	// Using 'any' for mappings because we're building a dynamic mapping of property configurations
 	// which have different structures depending on the property type.
-	const mappings: Record<string, any> = {};
+	const mappings: Record<string, BasePropertyMapping> = {};
 	let titlePropertyName: string | null = null;
 
 	// First pass: create mappings for all properties
@@ -511,7 +655,7 @@ function mapDatabaseProperties(
 				titlePropertyName = propName;
 				break;
 				
-			case 'formula':
+			case 'formula': {
 				// Handle formula based on import strategy
 				const formulaExpression = getNotionFormulaExpression(prop.formula);
 
@@ -544,6 +688,7 @@ function mapDatabaseProperties(
 					}
 				}
 				break;
+			}
 
 			case 'relation':
 				// Relation properties will be stored as list of links in page YAML
@@ -555,7 +700,7 @@ function mapDatabaseProperties(
 				};
 				break;
 
-			case 'rollup':
+			case 'rollup': {
 				// Rollup properties should be converted to formulas in .base file
 				const rollupFormula = convertRollupToFormula(prop.rollup);
 				if (rollupFormula) {
@@ -570,6 +715,7 @@ function mapDatabaseProperties(
 					console.warn(`Failed to convert rollup property "${propName}" to formula.`);
 				}
 				break;
+			}
 		
 			case 'button':
 				// Button properties are UI elements, not data - skip them
@@ -589,8 +735,8 @@ function mapDatabaseProperties(
 	// Note: Property order is based on Object.entries() iteration order
 	// which in modern JavaScript (ES2015+) preserves insertion order for string keys
 	// Using 'any' for config because property configurations have different structures by type
-	const formulas: Array<{ key: string, config: any }> = [];
-	const regularProperties: Array<{ key: string, config: any }> = [];
+	const formulas: Array<{ key: string, config: BasePropertyMapping }> = [];
+	const regularProperties: Array<{ key: string, config: BasePropertyMapping }> = [];
 
 	for (const [key, config] of Object.entries(mappings)) {
 		if (config.formula) {
@@ -603,7 +749,14 @@ function mapDatabaseProperties(
 		}
 	}
 
-	return { formulas, regularProperties, titlePropertyName };
+	const keyById = new Map<string, string>();
+	for (const [key, prop] of Object.entries(dataSourceProperties)) {
+		if (prop.type === 'title') keyById.set(prop.id, 'file.name');
+		else if (mappings[`formula.${sanitizePropertyKey(key)}`]) keyById.set(prop.id, `formula.${sanitizePropertyKey(key)}`);
+		else if (mappings[sanitizePropertyKey(key)]) keyById.set(prop.id, sanitizePropertyKey(key));
+	}
+
+	return { formulas, regularProperties, titlePropertyName, keyById };
 }
 
 /**
@@ -622,7 +775,7 @@ function sanitizePropertyKey(key: string): string {
  * Returns a mapping of property name -> Obsidian type
  */
 function extractPropertyTypesForTypesJson(
-	dataSourceProperties: Record<string, any>,
+	dataSourceProperties: NotionProperties,
 	databasePages: Array<PageObjectResponse | PartialPageObjectResponse>
 ): Record<string, string> {
 	const propertyTypes: Record<string, string> = {};
@@ -637,7 +790,7 @@ function extractPropertyTypesForTypesJson(
 				propertyTypes[propName] = OBSIDIAN_PROPERTY_TYPES.CHECKBOX;
 				break;
 			
-			case 'date':
+			case 'date': {
 				// Check if this date property is a range (has both start and end)
 				// If it's a range, treat as text (format: "start to end")
 				// If single date, determine date vs datetime based on time information
@@ -672,6 +825,7 @@ function extractPropertyTypesForTypesJson(
 					propertyTypes[propName] = hasTime ? OBSIDIAN_PROPERTY_TYPES.DATETIME : OBSIDIAN_PROPERTY_TYPES.DATE;
 				}
 				break;
+			}
 			
 			case 'number':
 				propertyTypes[propName] = OBSIDIAN_PROPERTY_TYPES.NUMBER;
@@ -748,7 +902,7 @@ function extractPropertyTypesForTypesJson(
 			
 			default:
 				// Unsupported types -> text
-				console.log(`Unsupported property type: ${propType}, treating as text`);
+				console.warn(`Unsupported property type: ${propType}, treating as text`);
 				propertyTypes[propName] = OBSIDIAN_PROPERTY_TYPES.TEXT;
 		}
 	}
@@ -944,7 +1098,7 @@ function convertRollupToFormula(
  */
 export async function processRelationProperties(
 	databasePages: PageObjectResponse[],
-	dataSourceProperties: Record<string, any>,
+	dataSourceProperties: NotionProperties,
 	relationPlaceholders: RelationPlaceholder[]
 ): Promise<void> {
 	// Find all relation properties
@@ -975,10 +1129,8 @@ export async function processRelationProperties(
 				if (relatedPageIds.length > 0) {
 					// Get the target database ID from the relation config
 					// propConfig is from database schema, which has different structure than page properties
-					// Using 'as any' because the relation config structure is not fully typed in Notion's API,
-					// but we know it contains a database_id property for relation types.
 					const targetDatabaseId = propConfig.type === 'relation' && 'relation' in propConfig
-						? (propConfig.relation as any)?.database_id || ''
+						? propConfig.relation?.database_id || ''
 						: '';
 
 					// Add placeholder
@@ -992,6 +1144,51 @@ export async function processRelationProperties(
 			}
 		}
 	}
+}
+
+export function yamlScalar(value: string): string {
+	const written = stringifyYaml([value]).trim();
+
+	if (written.includes('\n')) return JSON.stringify(value);
+
+	return written.replace(/^-\s*/, '');
+}
+
+export function replaceRelationValue(
+	content: string,
+	propertyKey: string,
+	replacements: Map<string, string>
+): string {
+	// Limit replacement to this property; the same UUID may appear elsewhere.
+	const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content);
+	if (!match) return content;
+
+	const lines = match[1].split('\n');
+	let inProperty = false;
+	let changed = false;
+
+	const rewritten = lines.map(line => {
+		const opensProperty = /^([^\s:][^:]*):/.exec(line);
+		if (opensProperty) {
+			inProperty = opensProperty[1] === propertyKey;
+		}
+
+		if (!inProperty || line.includes('[[')) return line;
+
+		let rewrittenLine = line;
+		for (const [pageId, text] of replacements) {
+			if (!rewrittenLine.includes(pageId)) continue;
+
+			rewrittenLine = rewrittenLine.split(pageId).join(yamlScalar(text));
+			changed = true;
+		}
+
+		return rewrittenLine;
+	});
+
+	if (!changed) return content;
+
+	return content.slice(0, match.index) + `---\n${rewritten.join('\n')}\n---` + content.slice(match.index + match[0].length);
 }
 
 /**
@@ -1093,4 +1290,3 @@ export async function processDatabasePlaceholders(
 
 	return processedContent;
 }
-

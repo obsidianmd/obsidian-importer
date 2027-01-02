@@ -1,0 +1,2531 @@
+[command.import-notes]
+original=Import notes
+translation=ייבוא הערות
+
+[nouns.file-with-count]
+original={{count}} file
+translation={{count}} קובץ
+
+[nouns.file-with-count_plural]
+original={{count}} files
+translation={{count}} קבצים
+
+[nouns.note-with-count]
+original={{count}} note
+translation=הערה {{count}}
+
+[nouns.note-with-count_plural]
+original={{count}} notes
+translation={{count}} הערות
+
+[nouns.item-with-count]
+original={{count}} item
+translation=פריט {{count}}
+
+[nouns.item-with-count_plural]
+original={{count}} items
+translation={{count}} פריטים
+
+[nouns.record-with-count]
+original={{count}} record
+translation=רשומה {{count}}
+
+[nouns.record-with-count_plural]
+original={{count}} records
+translation={{count}} רשומות
+
+[nouns.base-with-count]
+original={{count}} base
+translation=בסיס {{count}}
+
+[nouns.base-with-count_plural]
+original={{count}} bases
+translation={{count}} בסיסים
+
+[nouns.template-with-count]
+original={{count}} template
+translation=תבנית {{count}}
+
+[nouns.template-with-count_plural]
+original={{count}} templates
+translation={{count}} תבניות
+
+[nouns.failure-with-count]
+original={{count}} failure
+translation=כשל {{count}}
+
+[nouns.failure-with-count_plural]
+original={{count}} failures
+translation={{count}} כשלים
+
+[nouns.second-with-count]
+original={{count}} second
+translation=שנייה {{count}}
+
+[nouns.second-with-count_plural]
+original={{count}} seconds
+translation={{count}} שניות
+
+[nouns.relation-placeholder-with-count]
+original={{count}} relation placeholder
+translation=מציין מקום ליחס {{count}}
+
+[nouns.relation-placeholder-with-count_plural]
+original={{count}} relation placeholders
+translation={{count}} מציני מקום ליחסים
+
+[nouns.linked-database-with-count]
+original={{count}} linked database
+translation=מסד נתונים מקושר {{count}}
+
+[nouns.linked-database-with-count_plural]
+original={{count}} linked databases
+translation={{count}} מסדי נתונים מקושרים
+
+[nouns.mention-link-with-count]
+original={{count}} mention link
+translation=קישור אזכור {{count}}
+
+[nouns.mention-link-with-count_plural]
+original={{count}} mention links
+translation={{count}} קישורי אזכור
+
+[nouns.synced-reference-with-count]
+original={{count}} synced child reference
+translation=הפניית צאצא מסונכרן {{count}}
+
+[nouns.synced-reference-with-count_plural]
+original={{count}} synced child references
+translation={{count}} הפניות צאצא מסונכרנות
+
+[nouns.new-item-with-count]
+original={{count}} new item
+translation=פריט חדש {{count}}
+
+[nouns.new-item-with-count_plural]
+original={{count}} new items
+translation={{count}} פריטים חדשים
+
+[nouns.page-with-count]
+original={{count}} page
+translation=עמוד {{count}}
+
+[nouns.page-with-count_plural]
+original={{count}} pages
+translation={{count}} עמודים
+
+[group.onenote.name]
+original=Microsoft OneNote
+translation=Microsoft OneNote
+
+[group.notion.name]
+original=Notion
+translation=Notion
+
+[outliner.name-flatten-outlines]
+original=Flatten outlines
+translation=שטח מבני מתאר
+
+[outliner.desc-flatten-outlines]
+original=Convert outlines into paragraphs, headings, and lists.
+translation=המר מבני מתאר לפסקאות, כותרות ורשימות.
+
+[modal.title-pick-format]
+original=Import data into Obsidian
+translation=ייבוא נתונים אל Obsidian
+
+[modal.title-choose-method]
+original=Choose how to import
+translation=בחר אופן ייבוא
+
+[modal.title-import-from]
+original=Import from {{format}}
+translation=ייבוא מ-{{format}}
+
+[modal.search-placeholder]
+original=Filter...
+translation=סינון...
+
+[modal.msg-no-formats]
+original=No formats found.
+translation=לא נמצאו פורמטים.
+
+[modal.msg-drop-to-import]
+original=Drop files to import
+translation=שחרר קבצים לייבוא
+
+[modal.button-show-all-formats]
+original=Show all formats
+translation=הצג הכול
+
+[modal.button-continue]
+original=Continue
+translation=המשך
+
+[modal.button-import]
+original=Import
+translation=ייבוא
+
+[modal.button-back]
+original=Back
+translation=חזור
+
+[modal.button-help]
+original=Help
+translation=עזרה
+
+[modal.button-pause]
+original=Pause
+translation=השהה
+
+[modal.button-resume]
+original=Resume
+translation=המשך
+
+[modal.button-stop]
+original=Stop
+translation=הפסק
+
+[modal.button-save-report]
+original=Save report
+translation=שמור דוח
+
+[modal.msg-report-failed]
+original=Could not save the import report.
+translation=לא ניתן לשמור את דוח הייבוא.
+
+[modal.button-import-more]
+original=Import more
+translation=ייבוא נוסף
+
+[modal.button-done]
+original=Done
+translation=בוצע
+
+[modal.msg-unexpected-auth]
+original=Unexpected auth event. Please restart the auth process.
+translation=אירוע אימות בלתי צפוי. נא להתחיל מחדש את תהליך האימות.
+
+[progress.stat-imported]
+original=imported
+translation=יובאו
+
+[progress.stat-attachments]
+original=attachments
+translation=קבצים מצורפים
+
+[progress.stat-remaining]
+original=remaining
+translation=נותרו
+
+[progress.stat-skipped]
+original=skipped
+translation=דולג
+
+[progress.stat-failed]
+original=failed
+translation=נכשל
+
+[progress.label-skipped]
+original=Skipped: 
+translation=דולג: 
+
+[progress.label-failed]
+original=Failed: 
+translation=נכשל: 
+
+[progress.label-entry]
+original="{{name}}"
+translation="{{name}}"
+
+[progress.label-entry-with-reason]
+original="{{name}}" because {{reason}}
+translation="{{name}}" כי {{reason}}
+
+[progress.label-paused]
+original=Paused
+translation=מושהה
+
+[progress.label-paused-with]
+original=Paused - {{status}}
+translation=מושהה - {{status}}
+
+[progress.label-importing]
+original=Importing
+translation=מייבא
+
+[progress.label-remaining]
+original={{count}} remaining...
+translation=נותר {{count}}...
+
+[progress.label-remaining_plural]
+original={{count}} remaining...
+translation=נותרו {{count}}...
+
+[progress.label-paused-remaining]
+original=Paused - {{count}} remaining
+translation=מושהה - נותר {{count}}
+
+[progress.label-paused-remaining_plural]
+original=Paused - {{count}} remaining
+translation=מושהה - נותרו {{count}}
+
+[progress.status-stopping]
+original=Stopping...
+translation=עוצר...
+
+[progress.msg-stopped]
+original=Import stopped.
+translation=הייבוא נעצר.
+
+[progress.msg-errors]
+original=Import finished with errors.
+translation=הייבוא הסתיים עם שגיאות.
+
+[progress.msg-complete]
+original=Import complete.
+translation=הייבוא הושלם.
+
+[progress.msg-imported-count]
+original={{count}} note imported
+translation=יובאה הערה {{count}}
+
+[progress.msg-imported-count_plural]
+original={{count}} notes imported
+translation=יובאו {{count}} הערות
+
+[progress.msg-click-to-show]
+original={{counts}}. Select to show.
+translation={{counts}}. בחר כדי להציג.
+
+[progress.status-waiting]
+original=Waiting {{duration}} ({{reason}})
+translation=ממתין {{duration}} ({{reason}})
+
+[progress.status-standardizing]
+original=Standardizing Markdown ({{current}}/{{total}})
+translation=מתקנן Markdown ({{current}}/{{total}})
+
+[progress.label-finalization]
+original=Markdown finalization
+translation=סיום עיבוד Markdown
+
+[report.file-name]
+original={{date}} {{importer}} import log
+translation={{date}} יומן ייבוא {{importer}}
+
+[report.title]
+original={{importer}} import
+translation=ייבוא {{importer}}
+
+[report.msg-finished]
+original=Finished {{when}}. {{counts}}.
+translation=הסתיים {{when}}. {{counts}}.
+
+[report.msg-stopped]
+original=Stopped {{when}}. {{counts}}.
+translation=נעצר {{when}}. {{counts}}.
+
+[report.heading-failed]
+original=Failed ({{count}})
+translation=נכשל ({{count}})
+
+[report.heading-skipped]
+original=Skipped ({{count}})
+translation=דולג ({{count}})
+
+[report.heading-messages]
+original=Messages
+translation=הודעות
+
+[report.count-notes]
+original={{count}} note imported
+translation=יובאה הערה {{count}}
+
+[report.count-notes_plural]
+original={{count}} notes imported
+translation=יובאו {{count}} הערות
+
+[report.count-attachments]
+original={{count}} attachment downloaded
+translation=הורד קובץ מצורף {{count}}
+
+[report.count-attachments_plural]
+original={{count}} attachments downloaded
+translation=הורדו {{count}} קבצים מצורפים
+
+[report.count-skipped]
+original={{count}} item skipped
+translation=דולג על פריט {{count}}
+
+[report.count-skipped_plural]
+original={{count}} items skipped
+translation=דולג על {{count}} פריטים
+
+[report.count-failed]
+original={{count}} item failed
+translation=נכשל פריט {{count}}
+
+[report.count-failed_plural]
+original={{count}} items failed
+translation=נכשלו {{count}} פריטים
+
+[source.desc]
+original=Drag and drop, or choose files to import.
+translation=גרירה ושחרר, או בחר קבצים לייבוא.
+
+[source.desc-choose]
+original=Choose files to import.
+translation=בחר קבצים לייבוא.
+
+[source.button-choose-file]
+original=Choose file
+translation=בחר קובץ
+
+[source.button-choose-files]
+original=Choose files
+translation=בחר קבצים
+
+[source.button-choose-folders]
+original=Choose folders
+translation=בחר תיקיות
+
+[source.dialog-pick-files]
+original=Pick files to import
+translation=בחר קבצים לייבוא
+
+[source.dialog-pick-folders]
+original=Folders to import
+translation=תיקיות לייבוא
+
+[source.desc-folders]
+original=Everything in checked folders is imported. Uncheck folders to exclude them.
+translation=כל מה שבתיקיות המסומנות ייובא. בטל סימון של תיקיות כדי להחריג אותן.
+
+[source.msg-pick-source-first]
+original=Choose files or folders first.
+translation=בחר קבצים או תיקיות תחילה.
+
+[source.msg-reading-folders]
+original=Reading folders...
+translation=קריאה של תיקיות...
+
+[source.msg-no-folders]
+original=No folders found.
+translation=לא נמצאו תיקיות.
+
+[source.msg-android-folder-failed]
+original=Could not choose that folder.
+translation=לא ניתן לבחור תיקייה זו.
+
+[source.msg-android-folder-read-failed]
+original=Could not read that folder.
+translation=לא ניתן לקרוא תיקייה זו.
+
+[source.msg-android-folder-unavailable]
+original=Folder selection is unavailable on this device.
+translation=בחירת תיקייה אינה זמינה במכשיר זה.
+
+[source.msg-android-root-folder]
+original=Choose a folder other than the root of your device.
+translation=בחר תיקייה אחר מתיקיית השורש של המכשיר שלך.
+
+[source.msg-flat-files]
+original={{count}} file will be imported.
+translation={{count}} קובץ ייובא.
+
+[source.msg-flat-files_plural]
+original={{count}} files will be imported.
+translation={{count}} קבצים ייובאו.
+
+[source.msg-nothing-to-import]
+original=Nothing to import there. Pick {{extensions}} files, or a folder holding some.
+translation=אין מה לייבא משם. בחר קבצי {{extensions}}, או תיקייה שמכילה כאלה.
+
+[source.msg-will-import]
+original={{files}} will be imported: 
+translation={{files}} ייובאו: 
+
+[source.msg-more-files]
+original=and {{count}} more file
+translation=וגם עוד {{count}} קובץ
+
+[source.msg-more-files_plural]
+original=and {{count}} more files
+translation=וגם עוד {{count}} קבצים
+
+[source.button-remove-file]
+original=Remove from the import
+translation=הסר מהייבוא
+
+[output.label-source-id]
+original=source ID
+translation=מזהה מקור
+
+[output.name-save-source-id]
+original=Save {{label}}
+translation=שמור {{label}}
+
+[output.desc-save-source-id]
+original=Add the {{label}} to note properties so future imports can recognize moved or renamed notes.
+translation=הוסף את ה{{label}} למאפיינים של הערות כדי שייבואים עתידיים יוכלו לזהות הערות שהועברו או שונה שמן.
+
+[output.name-folder]
+original=Output folder
+translation=תיקיית פלט
+
+[output.desc-folder]
+original=Where imported notes will be saved. Leave blank to use the top level of the vault.
+translation=כאשר הערות מיובאות יישמרו. עזוב ריק לשימוש ברמה העליונה של הכספת.
+
+[output.name-template]
+original=Template
+translation=תבנית
+
+[output.desc-template]
+original=Optional Markdown template from this vault. Use variables such as {{title}}, {{content}}, and {{date}}.
+translation=תבנית Markdown אופציונלית מכספת זו. השתמש במשתנים כגון {{title}},‏ {{content}} ו-{{date}}.
+
+[output.placeholder-template]
+original=Templates/Import.md
+translation=Templates/Import.md
+
+[output.msg-template-not-found]
+original=Template must be a Markdown file in this vault: {{path}}
+translation=התבנית חייבת להיות קובץ Markdown בכספת זו: {{path}}
+
+[output.name-attachments]
+original=Attachment location
+translation=מיקום קובץ מצורף
+
+[output.desc-attachments]
+original=Where imported images and files will be saved.
+translation=כאשר תמונות וקבצים מיובאים יישמרו.
+
+[output.name-subfolder]
+original=Subfolder name
+translation=שם תיקיית משנה
+
+[output.desc-subfolder]
+original=Folder to use inside each imported note's folder.
+translation=תיקייה לשימוש בתוך התיקייה של כל הערה מיובאת.
+
+[output.name-attachment-folder]
+original=Attachment folder
+translation=תיקיית קבצים מצורפים
+
+[output.desc-attachment-folder]
+original=Folder path from the top level of the vault.
+translation=נתיב תיקייה מהרמה העליונה של הכספת.
+
+[output.name-duplicates]
+original=Existing notes
+translation=הערות קיימות
+
+[output.desc-duplicates]
+original=Choose what to do when an imported note matches one in your vault. "{{update}}" skips unchanged notes and preserves newer local edits when modification dates are available.
+translation=בחר מה לעשות כאשר הערה מיובאת תואמת הערה בכספת שלך. "{{update}}" מדלג על הערות ללא שינויים ושומר על עריכות מקומיות חדשות יותר כאשר תאריכי שינוי זמינים.
+
+[output.option-create-copy]
+original=Create a copy
+translation=צור העתק
+
+[output.option-skip]
+original=Skip
+translation=דלג
+
+[output.option-update]
+original=Update
+translation=עדכון
+
+[output.option-attachments-vault]
+original=Vault folder
+translation=שורש כספת
+
+[output.option-attachments-folder]
+original=In the folder specified below
+translation=בתיקייה המצוינת למטה
+
+[output.option-attachments-note]
+original=Same folder as the note
+translation=אותה תיקייה כמו ההערה
+
+[output.option-attachments-subfolder]
+original=In subfolder under the note
+translation=בתיקיית משנה תחת ההערה
+
+[common.msg-pick-file]
+original=Please pick at least one file to import.
+translation=יש לבחור לפחות קובץ אחד לייבוא.
+
+[common.msg-pick-output]
+original=Please select a location to export to.
+translation=יש לבחור מיקום לייצוא.
+
+[common.msg-pick-import-location]
+original=Please select a location to import your files to.
+translation=יש לבחור מיקום לייבוא הקבצים שלך.
+
+[common.msg-unknown-error]
+original=Unknown error
+translation=שגיאה לא ידוע
+
+[common.name-export]
+original=Export your data
+translation=ייצוא הנתונים שלך
+
+[common.label-learn-more]
+original=Learn more
+translation=מידע נוסף
+
+[common.button-instructions]
+original=Instructions
+translation=הוראות
+
+[common.button-open]
+original=Open
+translation=פתח
+
+[common.status-processing]
+original=Processing {{name}}
+translation=מעבד את {{name}}
+
+[common.status-importing-note]
+original=Importing note {{name}}
+translation=מייבא הערה {{name}}
+
+[common.status-importing-attachment]
+original=Importing attachment {{name}}
+translation=מייבא קובץ מצורף {{name}}
+
+[common.status-cancelled]
+original=Import cancelled
+translation=הייבוא מבוטל
+
+[reason.already-in-vault]
+original=it is already in the vault
+translation=כבר נמצא בכספת
+
+[reason.unchanged-since-import]
+original=it has not changed since the last import
+translation=לא השתנה מאז הייבוא האחרון
+
+[reason.edited-since-import]
+original=it has been edited in Obsidian since the last import
+translation=נערך ב־Obsidian מאז הייבוא האחרון
+
+[reason.file-not-in-vault]
+original=The imported file did not appear in the vault.
+translation=הקובץ המיובא לא הופיע בכספת.
+
+[reason.folder-not-created]
+original=Failed to create folder at "{{path}}"
+translation=נכשל ליצירה של תיקייה ב־"{{path}}"
+
+[tree.button-select-all]
+original=Select all
+translation=בחר הכל
+
+[tree.button-deselect-all]
+original=Deselect all
+translation=הסר סימון מהכל
+
+[tree.button-load]
+original=Load
+translation=טען
+
+[tree.button-loading]
+original=Loading...
+translation=טוען...
+
+[tree.button-refresh]
+original=Refresh
+translation=רענון
+
+[tree.placeholder-filter]
+original=Filter...
+translation=סינון...
+
+[tree.msg-no-matches]
+original=No results found.
+translation=לא נמצאו תוצאות.
+
+[request.msg-unauthorized]
+original={{service}} did not accept the request for {{subject}}. {{credential}}
+translation={{service}} לא קיבל את הבקשה עבור {{subject}}. {{credential}}
+
+[request.msg-forbidden]
+original={{service}} would not give access to {{subject}}. {{credential}}
+translation={{service}} לא נתן גישה אל {{subject}}. {{credential}}
+
+[request.msg-not-found]
+original={{service}} could not find {{subject}}.
+translation={{service}} לא הצליח למצוא את {{subject}}.
+
+[request.msg-rate-limited]
+original={{service}} is limiting how fast {{subject}} can be read. Wait a few minutes and try again.
+translation={{service}} מגביל את קצב הקריאה של {{subject}}. המתן מספר דקות ונסה שוב.
+
+[request.msg-timed-out]
+original={{service}} took too long to return {{subject}}. Try again shortly.
+translation={{service}} לקח יותר מדי זמן להחזיר את {{subject}}. נסה שוב בקרוב.
+
+[request.msg-unavailable]
+original={{service}} could not return {{subject}} right now. Try again shortly.
+translation={{service}} לא הצליח להחזיר את {{subject}} כרגע. נסה שוב בקרוב.
+
+[request.msg-failed-with-code]
+original=Could not read {{subject}}: {{message}} ({{code}})
+translation=לא ניתן לקרוא את {{subject}}: {{message}} ({{code}})
+
+[request.msg-failed-with-message]
+original=Could not read {{subject}}: {{message}}
+translation=לא ניתן לקרוא את {{subject}}: {{message}}
+
+[request.msg-failed-with-reported-code]
+original=Could not read {{subject}}. {{service}} reported {{code}}.
+translation=לא ניתן לקרוא את {{subject}}. {{service}} דיווח על {{code}}.
+
+[request.msg-failed]
+original=Could not read {{subject}}.
+translation=לא ניתן לקרוא את {{subject}}.
+
+[template.msg-intro]
+original=Configure how your data should be imported. Use {{syntax}} syntax to reference field values.
+translation=הגדר כיצד הנתונים שלך ייובאו. השתמש בתחביר {{syntax}} כדי להפנות לערכי שדות.
+
+[template.msg-note-template-intro]
+original=Review examples of how your notes will be imported.
+translation=סקור דוגמאות לאופן שבו ההערות שלך ייובאו.
+
+[template.name-title]
+original=Note title
+translation=כותרת ההערה
+
+[template.desc-title]
+original=Template for the note title. Use variables like {{field_name}} to insert values.
+translation=תבנית לכותרת ההערה. השתמש במשתנים כמו {{field_name}} כדי להוסיף ערכים.
+
+[template.name-location]
+original=Note location
+translation=מיקום ההערה
+
+[template.desc-location]
+original=Template for note location/path. Use {{field_name}} to organize notes.
+translation=תבנית למיקום/נתיב ההערה. השתמש ב-{{field_name}} לארגון הערות.
+
+[template.name-content]
+original=Note content
+translation=תוכן ההערה
+
+[template.desc-content]
+original=Template for the note content. Use variables like {{field_name}} to insert values.
+translation=תבנית לתוכן ההערה. השתמש במשתנים כמו {{field_name}} כדי להוסיף ערכים.
+
+[template.name-template-file]
+original=Template
+translation=תבנית
+
+[template.desc-template-file]
+original=Optional. Choose a template from your vault to format the note content. See Help for {{link}}.
+translation=אופציונלי. בחר תבנית מהכספת שלך לעיצוב תוכן ההערה. ראה עזרה עבור {{link}}.
+
+[template.link-template-syntax]
+original=template syntax
+translation=תחביר תבנית
+
+[template.heading-preview]
+original=Preview
+translation=תצוגה מקדימה
+
+[template.status-loading-preview]
+original=Loading preview...
+translation=טוען תצוגה מקדימה...
+
+[template.button-edit-template]
+original=Edit
+translation=ערוך
+
+[template.button-save-template]
+original=Save
+translation=שמור
+
+[template.button-reset-template]
+original=Reset to default
+translation=אפס לברירת מחדל
+
+[template.button-start-import]
+original=Start import
+translation=התחל ייבוא
+
+[template.link-show-more]
+original=Show more
+translation=הצג עוד
+
+[template.name-template-editor]
+original=Template source
+translation=מקור התבנית
+
+[template.label-edit-import-template]
+original=Edit import template
+translation=ערוך תבנית ייבוא
+
+[template.button-add-property]
+original=Add property
+translation=הוסף מאפיין
+
+[template.button-previous-preview]
+original=Previous preview
+translation=תצוגה מקדימה הקודם
+
+[template.button-next-preview]
+original=Next preview
+translation=תצוגה מקדימה הבא
+
+[template.msg-diagnostic]
+original=Line {{line}}: {{message}}
+translation=שורה {{line}}: {{message}}
+
+[template.heading-properties]
+original=Properties
+translation=מאפיינים
+
+[template.column-property-name]
+original=Property name
+translation=שם מאפיין
+
+[template.column-property-value]
+original=Property value
+translation=ערך מאפיין
+
+[template.column-example]
+original=Example
+translation=דוגמה
+
+[template.action-delete-property]
+original=Delete property
+translation=מחק מאפיין
+
+[template.msg-title-required]
+original=Please provide a note title template.
+translation=יש לספק תבנית לכותרת ההערה.
+
+[importer.airtable-api.name]
+original=Airtable
+translation=Airtable
+
+[importer.airtable-api.option-text]
+original=Airtable
+translation=Airtable
+
+[importer.airtable-api.label-id]
+original=Airtable record ID
+translation=מזהה רשומה של Airtable
+
+[importer.airtable-api.name-token]
+original=Airtable personal access token
+translation=אסימון גישה אישי של Airtable
+
+[importer.airtable-api.desc-token]
+original=Create a personal access token in your Airtable account settings.
+translation=צור אסימון גישה אישי בהגדרות חשבון Airtable שלך.
+
+[importer.airtable-api.link-get-token]
+original=Get token
+translation=קבל אסימון
+
+[importer.airtable-api.name-tables]
+original=Tables to import
+translation=טבלאות לייבוא
+
+[importer.airtable-api.desc-tables]
+original=Load your Airtable bases and tables, then choose what to import.
+translation=טען את הבסיסים והטבלאות של Airtable, ולאחר מכן בחר מה לייבא.
+
+[importer.airtable-api.hint-tables]
+original=Load your Airtable bases and tables to get started.
+translation=טען את הבסיסים והטבלאות של Airtable כדי להתחיל.
+
+[importer.airtable-api.msg-fetching-bases]
+original=Fetching bases...
+translation=מאחזר בסיסים...
+
+[importer.airtable-api.msg-no-bases]
+original=No bases found.
+translation=לא נמצאו בסיסים.
+
+[importer.airtable-api.label-service]
+original=Airtable
+translation=Airtable
+
+[importer.airtable-api.label-subject]
+original=your bases
+translation=הבסיסים שלך
+
+[importer.airtable-api.label-credential]
+original=Check that your personal access token is current and has access to them.
+translation=ודא שאסימון הגישה האישי שלך עדכני ובעל גישה אליהם.
+
+[importer.airtable-api.name-formulas]
+original=Convert formulas
+translation=המר נוסחאות
+
+[importer.airtable-api.desc-formulas]
+original=Try to convert formulas to Obsidian syntax, or import as static values.
+translation=נסה להמיר נוסחאות לתחביר Obsidian, או ייבא כערכים סטטיים.
+
+[importer.airtable-api.option-formula-hybrid]
+original=Obsidian syntax (with fallback)
+translation=תחביר Obsidian (עם חלופה)
+
+[importer.airtable-api.option-formula-static]
+original=Static values only
+translation=ערכים סטטיים בלבד
+
+[importer.airtable-api.name-download-attachments]
+original=Download attachments
+translation=הורד קבצים מצורפים
+
+[importer.airtable-api.desc-download-attachments]
+original=Download attachment files to local vault. If disabled or download fails, external URLs will be used.
+translation=הורד קבצים מצורפים לכספת המקומית. אם מושבת או שההורדה נכשלת, ייעשה שימוש בכתובות URL חיצוניות.
+
+[importer.airtable-api.name-view-property]
+original=View property name
+translation=שם מאפיין תצוגה
+
+[importer.airtable-api.desc-view-property]
+original=Property name to track which views a record belongs to. Each record will have a list of view names it appears in.
+translation=שם מאפיין למעקב אחר תצוגות שרשומה שייכת אליהן. לכל רשומה תהיה רשימה של שמות תצוגות שבהן היא מופיעה.
+
+[importer.airtable-api.msg-token-first]
+original=Please enter your Airtable personal access token first.
+translation=יש להזין תחילה את אסימון הגישה האישי של Airtable.
+
+[importer.airtable-api.msg-token-missing]
+original=Please enter your Airtable personal access token.
+translation=יש להזין את אסימון הגישה האישי של Airtable.
+
+[importer.airtable-api.msg-load-bases-failed]
+original=Failed to load bases: {{error}}
+translation=טעינת בסיסי נתונים נכשלה: {{error}}
+
+[importer.airtable-api.msg-load-tables-failed]
+original=Failed to load tables for "{{base}}": {{error}}
+translation=טעינת טבלאות עבור "{{base}}" נכשלה: {{error}}
+
+[importer.airtable-api.msg-pick-table]
+original=Please select at least one table to import.
+translation=יש לבחור לפחות טבלה אחת לייבוא.
+
+[importer.airtable-api.msg-loading-fields]
+original=Loading fields...
+translation=טוען שדות...
+
+[importer.airtable-api.msg-no-fields]
+original=No fields found in selected tables. Please check your selection.
+translation=לא נמצאו שדות בטבלאות שנבחרו. בדוק את הבחירה שלך.
+
+[importer.airtable-api.msg-import-failed]
+original=Import failed: {{error}}
+translation=הייבוא נכשל: {{error}}
+
+[importer.airtable-api.label-base-position]
+original= (base {{index}} of {{total}})
+translation= (בסיס {{index}} מתוך {{total}})
+
+[importer.airtable-api.label-base]
+original=Base: {{name}}
+translation=בסיס: {{name}}
+
+[importer.airtable-api.label-linked-table]
+original=Linked table: {{name}}
+translation=טבלה מקושרת: {{name}}
+
+[importer.airtable-api.label-table-view]
+original={{table}} > {{view}}
+translation={{table}} > {{view}}
+
+[importer.airtable-api.label-import]
+original=Airtable API import
+translation=ייבוא Airtable API
+
+[importer.airtable-api.status-connecting]
+original=Connecting to Airtable API
+translation=מתחבר ל-Airtable API
+
+[importer.airtable-api.status-loading-tables]
+original=Loading tables for {{base}}
+translation=טוען טבלאות עבור {{base}}
+
+[importer.airtable-api.status-fetching-tables]
+original=Fetching tables for base {{base}}...
+translation=מביא טבלאות עבור בסיס {{base}}...
+
+[importer.airtable-api.status-found-bases]
+original=Found {{bases}} to import
+translation=נמצאו {{bases}} לייבוא
+
+[importer.airtable-api.status-fetching-base]
+original=Fetching data from {{base}}{{position}}
+translation=מביא נתונים מ-{{base}}{{position}}
+
+[importer.airtable-api.status-preparing-records]
+original=Preparing records from {{base}}{{position}}
+translation=מכין רשומות מ-{{base}}{{position}}
+
+[importer.airtable-api.status-reading-names]
+original=Reading names from {{table}}{{position}}
+translation=קריאה של שמות מ-{{table}}{{position}}
+
+[importer.airtable-api.status-planning]
+original=Working out where {{table}}{{position}} goes
+translation=מתכנן לאן {{table}}{{position}} עובר
+
+[importer.airtable-api.status-fetching-records]
+original=Fetching records from {{table}}{{position}}
+translation=מביא רשומות מ-{{table}}{{position}}
+
+[importer.airtable-api.status-fetched-records]
+original=Fetched {{records}} from {{table}}{{position}}
+translation=הובאו {{records}} מ-{{table}}{{position}}
+
+[importer.airtable-api.status-fetching-view]
+original=Fetching view {{view}} from {{table}}{{position}}
+translation=מביא צפייה {{view}} מ-{{table}}{{position}}
+
+[importer.airtable-api.status-creating-notes]
+original=Creating notes in {{table}}{{position}}
+translation=יוצר הערות ב-{{table}}{{position}}
+
+[importer.airtable-api.status-updating-types]
+original=Updating property types
+translation=מעדכן סוגי מאפיינים
+
+[importer.airtable-api.status-complete]
+original=Import complete
+translation=הייבוא הושלם
+
+[importer.airtable-api.status-rate-limited]
+original=Rate limited, waiting {{seconds}}s (attempt {{attempt}}/{{total}})...
+translation=הגבלת קצב, ממתין {{seconds}} שניות (ניסיון {{attempt}}/{{total}})...
+
+[importer.airtable-api.status-downloading-attachment]
+original=Downloading attachment: {{name}}
+translation=מוריד קובץ מצורף: {{name}}
+
+[importer.airtable-api.reason-no-record-names]
+original=Could not read record names
+translation=לא ניתן לקרוא שמות רשומות
+
+[importer.airtable-api.reason-empty-record]
+original=Empty record
+translation=רשומה ריקה
+
+[importer.airtable-api.desc-no-modified-time]
+original=Airtable does not say when a record last changed, so "{{update}}" compares the note with the record instead. A note you have edited yourself reads as changed, and will be written over.
+translation=Airtable אינו מציין מתי רשומה השתנתה לאחרונה, ולכן "{{update}}" משווה את ההערה עם הרשומה במקום. הערה שערכת בעצמך תיקרא כאילו השתנתה, ותידרס.
+
+[importer.apple-notes.name]
+original=Apple Notes
+translation=Apple Notes
+
+[importer.apple-notes.option-text]
+original=Apple Notes
+translation=Apple Notes
+
+[importer.apple-notes.label-id]
+original=Apple Notes ID
+translation=מזהה Apple Notes
+
+[importer.apple-notes.msg-platform]
+original=Due to platform limitations, Apple Notes cannot be exported from this device. Open your vault on a Mac to export from Apple Notes.
+translation=בשל מגבלות פלטפורמה, לא ניתן לייצא Apple Notes ממכשיר זה. פתח את הכספת שלך ב-Mac כדי לייצא מ-Apple Notes.
+
+[importer.apple-notes.name-prefix-format]
+original=File prefix format
+translation=עיצוב קידומת קובץ
+
+[importer.apple-notes.desc-prefix-format]
+original=Format for the creation date prefix in filenames. Use YYYY, MM, DD for year, month, day. Leave blank for no prefix.
+translation=עיצוב קידומת תאריך היצירה בשמות קבצים. השתמש ב-YYYY, MM, DD עבור שנה, חודש, יום. השאר ריק ללא קידומת.
+
+[importer.apple-notes.name-omit-first-line]
+original=Omit first line
+translation=השמט שורה ראשונה
+
+[importer.apple-notes.desc-omit-first-line]
+original=Don't include the first line in the text, since Apple Notes uses it as the title. It will still be used as the note name.
+translation=אל תכלול את השורה הראשונה בטקסט, מכיוון ש-Apple Notes משתמש בה ככותרת. היא עדיין תשמש כשם ההערה.
+
+[importer.apple-notes.name-handwriting]
+original=Include handwriting text
+translation=כלול טקסט כתב יד
+
+[importer.apple-notes.desc-handwriting]
+original=When Apple Notes has detected handwriting in drawings, include it as text before the drawing.
+translation=כאשר Apple Notes זיהה כתב יד בציורים, כלול אותו כטקסט לפני הציור.
+
+[importer.apple-notes.name-data-folder]
+original=Apple Notes data folder
+translation=תיקיית נתוני Apple Notes
+
+[importer.apple-notes.desc-data-folder]
+original=macOS only lets Obsidian read your notes once you have pointed it at the folder they are kept in.
+translation=macOS מאפשר ל-Obsidian לקרוא את ההערות שלך רק לאחר שתצביע על התיקייה שבה הן נמצאות.
+
+[importer.apple-notes.button-select-folder]
+original=Select folder
+translation=בחר תיקייה
+
+[importer.apple-notes.msg-wrong-folder]
+original=Ensure you have selected the correct Apple Notes data folder.
+translation=ודא שבחרת את תיקיית נתוני Apple Notes הנכונה.
+
+[importer.apple-notes.msg-dialog-folder]
+original=Select the "group.com.apple.notes" folder to allow Obsidian to read Apple Notes data.
+translation=בחר את התיקייה "group.com.apple.notes" כדי לאפשר ל-Obsidian לקרוא נתוני Apple Notes.
+
+[importer.apple-notes.msg-import-failed]
+original=Data import failed. Ensure you have selected the correct Apple Notes data folder.
+translation=ייבוא הנתונים נכשל. ודא שבחרת את תיקיית נתוני Apple Notes הנכונה.
+
+[importer.apple-notes.msg-pick-folders]
+original=Please select at least one folder to import.
+translation=יש לבחור לפחות תיקייה אחת לייבוא.
+
+[importer.apple-notes.name-folders]
+original=Folders to import
+translation=תיקיות לייבוא
+
+[importer.apple-notes.desc-folders]
+original=Pick the folders whose notes to bring across.
+translation=בחר את התיקיות שמהן לייבא הערות.
+
+[importer.apple-notes.msg-no-access]
+original=Allow access to your notes to see the folders in them.
+translation=אפשר גישה להערות שלך כדי לראות את התיקיות בהן.
+
+[importer.apple-notes.msg-no-folders]
+original=No folders found.
+translation=לא נמצאו תיקיות.
+
+[importer.apple-notes.msg-database-busy]
+original=Your Apple Notes database is in use. Quit Notes and try again.
+translation=מסד הנתונים של Apple Notes בשימוש. סגור את Notes ונסה שוב.
+
+[importer.apple-notes.msg-database-unreadable]
+original=Could not open your Apple Notes database. {{hint}}
+translation=לא ניתן לפתוח את מסד הנתונים של Apple Notes. {{hint}}
+
+[importer.apple-notes.msg-read-failed-with-detail]
+original=Could not read your notes: {{detail}}
+translation=לא ניתן לקרוא את ההערות שלך: {{detail}}
+
+[importer.apple-notes.msg-read-failed]
+original=Could not read your notes.
+translation=לא ניתן לקרוא את ההערות שלך.
+
+[importer.apple-notes.reason-password-protected]
+original=note is password protected
+translation=ההערה מוגנת בסיסמה
+
+[importer.apple-notes.reason-duplicate]
+original=note is a duplicate
+translation=ההערה היא שכפול
+
+[importer.apple-notes.reason-unchanged]
+original=note unchanged since last import
+translation=ההערה לא השתנתה מאז הייבוא האחרון
+
+[importer.apple-notes.reason-attachment-exists]
+original=attachment already exists
+translation=קובץ מצורף כבר קיים
+
+[importer.apple-notes.reason-attachment-unchanged]
+original=attachment unchanged since last import
+translation=קובץ מצורף לא השתנה מאז הייבוא האחרון
+
+[importer.apple-notes.reason-not-downloaded]
+original=it has not been downloaded from iCloud - open the note in Apple Notes to fetch it
+translation=לא הורד מ-iCloud - פתח את ההערה ב-Apple Notes כדי להוריד אותו
+
+[importer.apple-notes.label-attachment]
+original=Attachment {{id}}
+translation=קובץ מצורף {{id}}
+
+[importer.apple-notes.reason-no-attachment-row]
+original=no {{uti}} row to read it from
+translation=אין שורה {{uti}} לקרוא ממנה
+
+[importer.apple-notes.label-attachment-in-note]
+original={{name}} in {{note}}
+translation={{name}} ב-{{note}}
+
+[importer.apple-journal.name]
+original=Apple Journal
+translation=Apple Journal
+
+[importer.apple-journal.option-text]
+original=Apple Journal
+translation=Apple Journal
+
+[importer.apple-journal.file-type]
+original=Journal entries
+translation=רשומות יומן
+
+[importer.apple-journal.desc-files]
+original=Export your entries from the Journal app, then pick the HTML files it wrote to iCloud Drive.
+translation=ייצא את הרשומות שלך מאפליקציית Journal app, ולאחר מכן בחר את קובצי ה-HTML שנכתבו ל-iCloud Drive.
+
+[importer.apple-journal.heading-metadata]
+original=Journal metadata
+translation=מטא-נתונים של Journal
+
+[importer.apple-journal.name-front-matter]
+original=Add metadata as frontmatter
+translation=הוסף מטא-נתונים כמטא-נתונים בתחילת הקובץ
+
+[importer.apple-journal.desc-front-matter]
+original=Capture state-of-mind, contact, and similar tokens in YAML when available.
+translation=שמור מצב רוח, אנשי קשר ואסימונים דומים ב-YAML כאשר זמינים.
+
+[importer.apple-journal.reason-index-file]
+original=index file is not a journal entry
+translation=קובץ אינדקס אינו רשומת יומן
+
+[importer.bear.name]
+original=Bear
+translation=Bear
+
+[importer.bear.option-text]
+original=Bear (.bear2bk, .zip)
+translation=Bear (.bear2bk, .zip)
+
+[importer.bear.file-type]
+original=Bear backups
+translation=גיבויי Bear
+
+[importer.bear.label-id]
+original=Bear ID
+translation=מזהה Bear
+
+[importer.bear.desc-export]
+original=Back up your notes in Bear and choose the resulting .bear2bk file. On iPhone and iPad, you can also export Application Data and choose its .zip file.
+translation=גבו את ההערות שלכם ב-Bear ובחרו את קובץ ה-.bear2bk שנוצר. ב-iPhone וב-iPad, ניתן גם לייצא Application Data ולבחור את קובץ ה-.zip שלו.
+
+[importer.bear.name-tags-property]
+original=Move tags to a property
+translation=העבר תגיות למאפיין
+
+[importer.bear.desc-tags-property]
+original=When enabled, tags are taken out of the note and listed in its tags property. Bear keeps tags in the text of a note, and Obsidian reads them there too.
+translation=כאשר מופעל, תגיות מוסרות מההערה ומפורטות במאפיין התגיות שלה. Bear שומר תגיות בטקסט של הערה, וגם Obsidian קורא אותן משם.
+
+[importer.bear.name-flatten-tags]
+original=Flatten nested tags
+translation=שטח תגיות מקוננות
+
+[importer.bear.desc-flatten-tags]
+original=When enabled, tags will be split on slashes (/) during import.
+translation=כאשר מופעל, תגיות יפוצלו לפי לוכסנים (/) בעת הייבוא.
+
+[importer.bear.status-importing-asset]
+original=Importing asset {{name}}
+translation=מייבא נכס {{name}}
+
+[importer.bear.status-updating-links]
+original=Updating internal links…
+translation=מעדכן קישורים פנימיים…
+
+[importer.bear.reason-unknown-type]
+original=unknown type of file
+translation=סוג קובץ לא ידוע
+
+[importer.bear.reason-encrypted]
+original=encrypted note
+translation=הערה מוצפנת
+
+[importer.bear.reason-missing-attachment]
+original=the attachment is missing from the export
+translation=קובץ מצורף חסר מהייצוא
+
+[importer.csv.name]
+original=CSV
+translation=CSV
+
+[importer.csv.option-text]
+original=CSV (.csv)
+translation=CSV (.csv)
+
+[importer.csv.file-type]
+original=CSV
+translation=CSV
+
+[importer.csv.desc-export]
+original=Export your table as CSV from the app it lives in, such as Excel, Google Sheets, Numbers, Notion, or Airtable.
+translation=ייצא את הטבלה שלך כ-CSV מהאפליקציה שבה היא נמצאת, כגון Excel,‏ Google Sheets,‏ Numbers,‏ Notion או Airtable.
+
+[importer.csv.name-header-row]
+original=CSV has header row
+translation=ל-CSV יש שורת כותרות
+
+[importer.csv.desc-header-row]
+original=If enabled, the first row of the CSV file will be treated as column headers.
+translation=אם מופעל, השורה הראשונה בקובץ ה-CSV תטופל ככותרות עמודה.
+
+[importer.csv.name-source-title]
+original=Source title
+translation=כותרת מקור
+
+[importer.csv.desc-source-title]
+original=Creates the {{title}} value used by the final note title template. Use CSV column variables like {{column_name}}.
+translation=יוצר את ערך {{title}} המשמש את תבנית כותרת ההערה הסופית. השתמש במשתני עמודה של CSV כמו {{column_name}}.
+
+[importer.csv.msg-pick-file]
+original=Please pick at least one CSV file to import.
+translation=אנא בחר לפחות קובץ CSV אחד לייבוא.
+
+[importer.csv.msg-one-at-a-time]
+original=CSV files must be imported one at a time.
+translation=יש לייבא קובצי CSV אחד בכל פעם.
+
+[importer.csv.msg-no-data]
+original=No data found in {{name}}.
+translation=לא נמצאו נתונים ב-{{name}}.
+
+[importer.csv.msg-no-configuration]
+original=Configuration is missing.
+translation=התצורה חסרה.
+
+[importer.csv.status-parsing]
+original=Parsing {{name}}
+translation=מנתח את {{name}}
+
+[importer.csv.status-creating-note]
+original=Creating note: {{title}}
+translation=יוצר הערה: {{title}}
+
+[importer.csv.label-row]
+original=Row {{number}}
+translation=שורה {{number}}
+
+[importer.csv.reason-empty-title]
+original=Empty title
+translation=כותרת ריק
+
+[importer.files.name]
+original=Files and folders
+translation=קבצים ותיקיות
+
+[importer.files.option-text]
+original=Copy files and folders into your vault
+translation=העתק קבצים ותיקיות לתוך הכספת שלך
+
+[importer.files.name-source]
+original=Files to copy
+translation=קבצים להעתקה
+
+[importer.files.desc-source]
+original=Drop files or folders anywhere in the window to copy them into your vault.
+translation=שחרר קבצים או תיקיות בכל מקום בחלון כדי להעתיק אותם לתוך הכספת שלך.
+
+[importer.evernote.name]
+original=Evernote
+translation=Evernote
+
+[importer.evernote.option-text]
+original=Evernote (.enex)
+translation=Evernote (.enex)
+
+[importer.evernote.file-type]
+original=Evernote
+translation=Evernote
+
+[importer.evernote.desc-export]
+original=Export your notebooks in ENEX format, you will receive one .enex file per notebook.
+translation=ייצא את המחברות שלך בפורמט ENEX, תקבל קובץ .enex אחד לכל מחברת.
+
+[importer.evernote.msg-unresolved-links]
+original={{count}} link could not be matched to a note. An ENEX export does not say which note a link points to, only the title it showed in Evernote, so a note renamed since the link was made no longer answers to it. Obsidian lists these under unresolved links.
+translation=לא ניתן היה להתאים {{count}} קישור להערה. ייצוא ENEX אינו מציין לאיזו הערה קישור מפנה, אלא רק את הכותרת שהוצגה ב-Evernote, כך שהערה ששמה שונה מאז יצירת הקישור אינה מתאימה עוד. Obsidian מציג אותם תחת קישורים לא פתורים.
+
+[importer.evernote.msg-unresolved-links_plural]
+original={{count}} links could not be matched to a note. An ENEX export does not say which note a link points to, only the title it showed in Evernote, so a note renamed since the link was made no longer answers to it. Obsidian lists these under unresolved links.
+translation=לא ניתן היה להתאים {{count}} קישורים להערה. ייצוא ENEX אינו מציין לאיזו הערה קישור מפנה, אלא רק את הכותרת שהוצגה ב-Evernote, כך שהערה ששמה שונה מאז יצירת הקישור אינה מתאימה עוד. Obsidian מציג אותם תחת קישורים לא פתורים.
+
+[importer.keep.name]
+original=Google Keep
+translation=Google Keep
+
+[importer.keep.option-text]
+original=Google Keep (.zip, .json)
+translation=Google Keep (.zip, .json)
+
+[importer.keep.file-type]
+original=Notes & attachments
+translation=הערות וקבצים מצורפים
+
+[importer.keep.desc-export]
+original=Get your Google Keep data from Google Takeout.
+translation=קבל את נתוני Google Keep שלך מ-Google Takeout.
+
+[importer.keep.name-archived]
+original=Import archived notes
+translation=ייבוא הערות בארכיון
+
+[importer.keep.desc-archived]
+original=If imported, files archived in Google Keep will be tagged as archived.
+translation=אם מיובאות, הערות שהועברו לארכיון ב-Google Keep יתויגו כארכיון.
+
+[importer.keep.name-deleted]
+original=Import deleted notes
+translation=ייבוא הערות שנמחקו
+
+[importer.keep.desc-deleted]
+original=If imported, files deleted in Google Keep will be tagged as deleted. Deleted notes will only exist in your Google export if deleted recently.
+translation=אם מיובאות, הערות שנמחקו ב-Google Keep יתויגו כ-נמחק. הערות שנמחקו יופיעו בייצוא של Google רק אם נמחקו לאחרונה.
+
+[importer.keep.reason-invalid-json]
+original=Invalid Google Keep JSON
+translation=JSON של Google Keep לא תקין
+
+[importer.keep.reason-archived]
+original=Archived note
+translation=הערה בארכיון
+
+[importer.keep.reason-deleted]
+original=Deleted note
+translation=הערה שנמחקה
+
+[importer.html.name]
+original=HTML files
+translation=קובצי HTML
+
+[importer.html.option-text]
+original=HTML (.html, .zip)
+translation=HTML (.html, .zip)
+
+[importer.html.label-id]
+original=HTML source path
+translation=נתיב מקור HTML
+
+[importer.html.desc-source-identity]
+original=Changing which folder or zip file you choose can change the source path, so existing notes may not be recognized.
+translation=שינוי התיקייה או קובץ ה-zip שתבחר עשוי לשנות את נתיב המקור, כך שהערות קיימות עלולות שלא להיות מזוהות.
+
+[importer.html.file-type]
+original=HTML
+translation=HTML
+
+[importer.html.desc-export]
+original=Save the pages you want to keep as HTML. If the app they are in has an importer of its own, use that instead: it keeps more of your data.
+translation=שמור את הדפים שברצונך לשמור כ-HTML. אם לאפליקציה שבה הם נמצאים יש ייבוא משלה, השתמש בו במקום זאת: הוא שומר יותר מהנתונים שלך.
+
+[importer.html.desc-source]
+original=Choose individual HTML files, whole folders, or zip files. Pages in folders stay organized the same way.
+translation=בחר קבצי HTML בודדים, תיקיות שלמות או קבצי zip. דפים בתיקיות נשארים מאורגנים באותו אופן.
+
+[importer.html.name-extract-main-content]
+original=Extract main content
+translation=חילוץ תוכן עיקרי
+
+[importer.html.desc-extract-main-content]
+original=Remove navigation, sidebars, footers, and other page clutter.
+translation=הסר ניווט, סרגלים צדדיים, כותרות תחתונות ועומס דף אחר.
+
+[importer.html.name-size-limit]
+original=Attachment size limit (MB)
+translation=מגבלת גודל קובץ מצורף (MB)
+
+[importer.html.name-minimum-image-size]
+original=Minimum image size (px)
+translation=גודל תמונה מינימלי (px)
+
+[importer.html.desc-set-zero-to-disable]
+original=Set 0 to disable.
+translation=הגדר 0 לצורך השבתה.
+
+[importer.html.status-downloading]
+original=Downloading attachment for {{name}}
+translation=מוריד קובץ מצורף עבור {{name}}
+
+[importer.markdown.name]
+original=Markdown
+translation=Markdown
+
+[importer.markdown.option-text]
+original=Markdown (.md, .txt, .zip)
+translation=Markdown (.md, .txt, .zip)
+
+[importer.markdown.file-type]
+original=Markdown and text
+translation=Markdown וגם טקסט
+
+[importer.markdown.desc-source]
+original=Choose individual Markdown or text files, whole folders, or zip files. Everything in folders stays organized the same way.
+translation=בחר קבצי Markdown או טקסט בודדים, תיקיות שלמות, או קבצי zip. הכל בתיקיות נשאר מאורגן באותו אופן.
+
+[importer.markdown.name-standardize-formatting]
+original=Standardize formatting
+translation=תקנון עיצוב
+
+[importer.markdown.desc-standardize-formatting]
+original=Use this vault's settings for lists, indentation, and links.
+translation=השתמש בהגדרות של כספת זו עבור רשימות, הזחה וגם קישורים.
+
+[importer.markdown.name-tags-as-properties]
+original=Convert inline tags to properties
+translation=המרת תגיות מוטבעות למאפיינים
+
+[importer.markdown.desc-tags-as-properties]
+original=Move tags written in the body of a note into its tags property.
+translation=העבר תגיות שנכתבו בטקסט רגיל של הערה אל מאפיין תגיות שלה.
+
+[importer.logseq.name]
+original=Logseq
+translation=Logseq
+
+[importer.logseq.option-text]
+original=Logseq (.md)
+translation=Logseq (.md)
+
+[importer.logseq.label-id]
+original=Logseq source
+translation=מקור Logseq
+
+[importer.logseq.desc-instructions]
+original=Read the instructions for importing from Logseq.
+translation=קרא את ההוראות לייבוא מ-Logseq.
+
+[importer.logseq.desc-files]
+original=Choose one graph folder containing pages, journals, and assets.
+translation=בחר תיקיית גרף אחת המכילה דפים, יומנים ונכסים.
+
+[importer.logseq.name-use-daily-notes]
+original=Use daily notes settings
+translation=השתמש בהגדרות הערות יומיות
+
+[importer.logseq.desc-use-daily-notes]
+original=Write journals to the configured daily notes folder and filename format.
+translation=כתוב יומנים לתיקיית הערות יומיות ועיצוב שם הקובץ שהוגדרו.
+
+[importer.logseq.name-queries]
+original=Keep queries
+translation=שמור שאילתות
+
+[importer.logseq.desc-queries]
+original=Obsidian doesn't support Logseq's query format, so queries are imported as code blocks.
+translation=Obsidian לא תומך בעיצוב השאילתות של Logseq, לכן שאילתות מיובאות כבלוקי קוד.
+
+[importer.logseq.name-flashcards]
+original=Keep flashcards
+translation=שמור כרטיסיות
+
+[importer.logseq.desc-flashcards]
+original=Obsidian doesn't support Logseq's flashcards, so card markers and cloze wrappers are imported as plain text.
+translation=Obsidian לא תומך בכרטיסיות של Logseq, לכן סימנים של כרטיסיות ועטיפות השלמה מיובאים כטקסט רגיל.
+
+[importer.logseq.name-time-tracking]
+original=Keep time tracking
+translation=שמור מעקב זמן
+
+[importer.logseq.desc-time-tracking]
+original=Obsidian doesn't support Logseq's time tracking, so LOGBOOK and CLOCK entries are imported as plain text.
+translation=Obsidian לא תומך במעקב הזמן של Logseq, לכן רשומות LOGBOOK ו-CLOCK מיובאות כטקסט רגיל.
+
+[importer.logseq.msg-pick-graph]
+original=Please choose one Logseq graph folder.
+translation=אנא בחר תיקיית גרף אחת של Logseq.
+
+[importer.logseq.msg-no-notes]
+original=The selected folder has no Markdown notes under pages or journals.
+translation=התיקייה שנבחרה אינה מכילה הערות Markdown תחת pages או journals.
+
+[importer.logseq.reason-empty-page]
+original=The converted page is empty
+translation=הדף שהומר ריק
+
+[importer.logseq.reason-missing-asset]
+original=Referenced by {{name}}, but missing from the graph
+translation=מאוזכר על ידי {{name}}, אך חסר מהגרף
+
+[importer.logseq.reason-whiteboards]
+original=Logseq whiteboards are not supported by Obsidian
+translation=לוחות לבנים של Logseq אינם נתמכים על ידי Obsidian
+
+[importer.onenote.name]
+original=Microsoft OneNote
+translation=Microsoft OneNote
+
+[importer.onenote.option-text]
+original=Microsoft OneNote
+translation=Microsoft OneNote
+
+[importer.onenote.method-name]
+original=Microsoft account
+translation=חשבון Microsoft
+
+[importer.onenote.method-desc]
+original=Sign into your Microsoft account and import the notebooks that are synced to OneDrive. Requires an internet connection.
+translation=התחבר לחשבון Microsoft שלך וייבא את המחברות המסונכרנות ל-OneDrive. נדרש חיבור לאינטרנט.
+
+[importer.onenote.label-id]
+original=OneNote ID
+translation=מזהה OneNote
+
+[importer.onenote.name-incompatible]
+original=Import incompatible attachments
+translation=ייבא קבצים מצורפים לא תואמים
+
+[importer.onenote.desc-incompatible]
+original=Imports incompatible attachments which cannot be embedded in Obsidian, such as .exe files.
+translation=מייבא קבצים מצורפים לא תואמים שלא ניתן להטמיע ב-Obsidian, כגון קבצי .exe.
+
+[importer.onenote.name-account]
+original=Microsoft account
+translation=חשבון Microsoft
+
+[importer.onenote.desc-sign-in]
+original=Sign in to import your OneNote notebooks.
+translation=התחבר כדי לייבא את מחברות ה-OneNote שלך.
+
+[importer.onenote.desc-sign-in-organization]
+original=Sign in to import your OneNote notebooks. A work or school account may need your organization to approve access.
+translation=התחבר כדי לייבא את מחברות ה-OneNote שלך. חשבון עבודה או לימודים עשוי לדרוש אישור מהארגון שלך.
+
+[importer.onenote.desc-signed-in]
+original=Signed in as {{name}} ({{email}}).
+translation=מחובר כ-{{name}} ({{email}}).
+
+[importer.onenote.button-sign-in]
+original=Sign in
+translation=התחברות
+
+[importer.onenote.button-sign-out]
+original=Sign out
+translation=התנתק
+
+[importer.onenote.button-work-account]
+original=Use work or school access
+translation=השתמש בגישת עבודה או לימודים
+
+[importer.onenote.msg-sign-in-failed]
+original=An error occurred while trying to sign you in.
+translation=אירעה שגיאה בניסיון להתחבר.
+
+[importer.onenote.msg-sign-in-details]
+original=Show error details
+translation=הצג פרטי שגיאה
+
+[importer.onenote.msg-signed-out]
+original=Sign in to see your OneNote notebooks.
+translation=התחבר כדי לראות את מחברות ה-OneNote שלך.
+
+[importer.onenote.msg-please-sign-in]
+original=Please sign in to your Microsoft account.
+translation=אנא התחבר לחשבון Microsoft שלך.
+
+[importer.onenote.name-sections]
+original=Sections to import
+translation=מקטעים לייבוא
+
+[importer.onenote.desc-sections]
+original=Select a notebook, or sections within it.
+translation=בחר מחברת, או מקטעים בתוכה.
+
+[importer.onenote.msg-loading-notebooks]
+original=Loading notebooks...
+translation=טוען מחברות...
+
+[importer.onenote.msg-no-notebooks]
+original=No notebooks found.
+translation=לא נמצאו מחברות.
+
+[importer.onenote.msg-scope-refused]
+original=OneNote did not grant this sign-in access to your notebooks. Sign out and sign in again to ask for work or school access, which your organization may need to approve.
+translation=OneNote לא העניק להתחברות זו גישה למחברות שלך. התנתק והתחבר מחדש כדי לבקש גישת עבודה או לימודים, שהארגון שלך עשוי לצטרך לאשר.
+
+[importer.onenote.label-service]
+original=OneNote
+translation=OneNote
+
+[importer.onenote.label-subject]
+original=your notebooks
+translation=המחברות שלך
+
+[importer.onenote.label-credential]
+original=Sign out and back in to try again.
+translation=התנתק והתחבר מחדש כדי לנסות שוב.
+
+[importer.onenote.status-finding]
+original=Finding notes to import
+translation=מאתר הערות לייבוא
+
+[importer.onenote.status-finding-in]
+original=Finding notes in {{section}}
+translation=מאתר הערות ב-{{section}}
+
+[importer.onenote.status-finding-in-section]
+original=Finding notes in {{section}} (section {{index}} of {{total}})
+translation=מאתר הערות ב-{{section}} (מקטע {{index}} מתוך {{total}})
+
+[importer.onenote.status-importing-notes]
+original=Importing {{notes}}
+translation=מייבא {{notes}}
+
+[importer.onenote.status-downloading]
+original=Downloading attachment {{name}}
+translation=מוריד קובץ מצורף {{name}}
+
+[importer.onenote.msg-too-many-errors]
+original=Microsoft OneNote returned too many consecutive errors.
+translation=Microsoft OneNote החזיר יותר מדי שגיאות רצופות.
+
+[importer.onenote.label-unknown-page]
+original=<unknown>
+translation=<לא ידוע>
+
+[importer.onenote.reason-too-many-failures]
+original=import was canceled (after too many pages failed to load)
+translation=הייבוא בוטל (לאחר שדפים רבים מדי נכשלו בטעינה)
+
+[importer.onenote.label-ink]
+original={{page}} - Ink.svg
+translation={{page}} - Ink.svg
+
+[importer.onenote.label-attachment]
+original=OneNote attachment
+translation=קובץ מצורף של OneNote
+
+[importer.onenote.label-image]
+original=OneNote image
+translation=תמונה של OneNote
+
+[importer.onenote.reason-no-attachment-name]
+original=the attachment did not say what it was called
+translation=הקובץ המצורף לא ציין את שמו
+
+[importer.onenote.reason-no-attachment-url]
+original=the attachment did not include a download URL
+translation=הקובץ המצורף לא כלל URL להורדה
+
+[importer.onenote.reason-no-image-url]
+original=the image did not include a download URL
+translation=התמונה לא כללה URL להורדה
+
+[importer.onenote-file.name]
+original=Microsoft OneNote (export file)
+translation=Microsoft OneNote (קובץ ייצוא)
+
+[importer.onenote-file.option-text]
+original=Microsoft OneNote (.one, .onepkg)
+translation=Microsoft OneNote (.one, .onepkg)
+
+[importer.onenote-file.method-name]
+original=File import
+translation=ייבוא מקובץ
+
+[importer.onenote-file.method-desc]
+original=Import using OneNote export files (.one, .onepkg) from your computer. Requires no account or internet connection, and works for notebooks that were never synced.
+translation=ייבוא באמצעות קובצי ייצוא של OneNote (‏.one, ‏.onepkg) מהמחשב שלך. לא דורש חשבון או חיבור לאינטרנט, ועובד עבור מחברות שמעולם לא סונכרנו.
+
+[importer.onenote-file.file-type]
+original=OneNote export
+translation=ייצוא OneNote
+
+[importer.onenote-file.label-id]
+original=OneNote ID
+translation=מזהה OneNote
+
+[importer.onenote-file.desc-backup-folder]
+original=OneNote for Windows keeps its own backups, and this opens there. Pick the notebooks or sections you want.
+translation=OneNote עבור Windows שומר גיבויים משלו, והאפשרות הזו פותחת את התיקייה שלהם. בחר את המחברות או המקטעים הרצויים.
+
+[importer.onenote-file.desc-export]
+original=In OneNote for Windows, right-click a notebook and export it to save a .onepkg file, or export a single section as .one.
+translation=ב-OneNote עבור Windows, לחץ לחיצה ימנית על מחברת ויצא אותה כדי לשמור קובץ .onepkg, או יצא מקטע בודד כ-.one.
+
+[importer.onenote-file.name-sections]
+original=Sections to import
+translation=מקטעים לייבוא
+
+[importer.onenote-file.desc-sections]
+original=Choose which sections to import.
+translation=בחר אילו מקטעים לייבא.
+
+[importer.onenote-file.msg-loading-sections]
+original=Reading sections…
+translation=קורא מקטעים…
+
+[importer.onenote-file.msg-no-sections]
+original=No sections found in this file.
+translation=לא נמצאו מקטעים בקובץ זה.
+
+[importer.onenote-file.msg-pick-file-first]
+original=Choose a OneNote file first.
+translation=בחר קובץ OneNote תחילה.
+
+[importer.onenote-file.status-reading-section]
+original=Reading {{name}}
+translation=קורא את {{name}}
+
+[importer.onenote-file.status-importing-section]
+original=Importing {{name}} ({{index}} of {{total}})
+translation=מייבא את {{name}} ({{index}} מתוך {{total}})
+
+[importer.onenote-file.reason-rights-protected]
+original=the file is rights-protected, and can only be opened by an account with permission to it
+translation=הקובץ מוגן בזכויות, וניתן לפתוח אותו רק באמצעות חשבון עם הרשאה מתאימה
+
+[importer.onenote-file.reason-unsupported]
+original=the file uses a OneNote format this importer cannot read yet
+translation=הקובץ משתמש בעיצוב OneNote שהיבואן עדיין אינו יכול לקרוא
+
+[importer.onenote-file.reason-malformed]
+original=the file does not describe the OneNote structures it claims to
+translation=הקובץ אינו מתאר את מבני OneNote שהוא טוען שמכיל
+
+[importer.onenote-file.reason-too-large]
+original=the file is larger than this importer is willing to expand
+translation=הקובץ גדול מכפי שהיבואן מוכן להרחיב
+
+[importer.onenote-file.reason-no-attachment-data]
+original=the attachment held no data
+translation=הקובץ המצורף לא הכיל נתונים
+
+[importer.notion-api.name]
+original=Notion (API)
+translation=Notion (API)
+
+[importer.notion-api.option-text]
+original=Notion (API)
+translation=Notion (API)
+
+[importer.notion-api.method-name]
+original=Notion account (recommended)
+translation=חשבון Notion (מומלץ)
+
+[importer.notion-api.method-desc]
+original=Imports your entire workspace, including databases and formulas which are converted to bases. Requires a Notion integration token and an internet connection.
+translation=מייבא את כל מרחב העבודה שלך, כולל מסדי נתונים ונוסחאות שמומרים לבסיסים. דורש אסימון אינטגרציה של Notion וחיבור לאינטרנט.
+
+[importer.notion-api.label-id]
+original=Notion ID
+translation=מזהה Notion
+
+[importer.notion-api.name-token]
+original=Notion API token
+translation=אסימון API של Notion
+
+[importer.notion-api.desc-token]
+original=To get an API token create a connection in Notion and give it access to pages in your workspace.
+translation=כדי לקבל אסימון API, צור חיבור ב-Notion ותן לו גישה לדפים במרחב העבודה שלך.
+
+[importer.notion-api.link-get-token]
+original=Get API token
+translation=קבל אסימון API
+
+[importer.notion-api.name-pages]
+original=Pages to import
+translation=דפים לייבוא
+
+[importer.notion-api.desc-pages]
+original=Load your Notion pages and databases, then choose what to import. If a page or database is missing, check that your Notion connection has access to it.
+translation=טען את הדפים ומסדי הנתונים שלך מ-Notion, ואז בחר מה לייבא. אם דף או מסד נתונים חסר, ודא שלחיבור Notion שלך יש גישה אליו.
+
+[importer.notion-api.hint-pages]
+original=Load your Notion pages and databases to get started.
+translation=טען את הדפים ומסדי הנתונים שלך מ-Notion כדי להתחיל.
+
+[importer.notion-api.msg-loading-pages]
+original=Loading pages and databases...
+translation=טוען דפים ומסדי נתונים...
+
+[importer.notion-api.msg-no-pages]
+original=No pages or databases found. Make sure your connection has access to the pages you want to import.
+translation=לא נמצאו דפים או מסדי נתונים. ודא שלחיבור שלך יש גישה לדפים שברצונך לייבא.
+
+[importer.notion-api.label-service]
+original=Notion
+translation=Notion
+
+[importer.notion-api.label-subject]
+original=your pages
+translation=הדפים שלך
+
+[importer.notion-api.label-credential]
+original=Check that your token is current and that the connection has access to them.
+translation=ודא שהאסימון שלך עדכני ושלחיבור יש גישה אליהם.
+
+[importer.notion-api.name-formulas]
+original=Convert formulas
+translation=המרת נוסחאות
+
+[importer.notion-api.desc-formulas]
+original=By default Notion formulas are converted to Obsidian syntax. If any Notion syntax is not supported the static values will be saved instead. Alternatively you can import all formulas as static values.
+translation=כברירת מחדל נוסחאות Notion מומרות לתחביר Obsidian. אם תחביר כלשהו של Notion אינו נתמך, הערכים הסטטיים יישמרו במקום. לחלופין ניתן לייבא את כל הנוסחאות כערכים סטטיים.
+
+[importer.notion-api.option-formula-hybrid]
+original=Obsidian syntax
+translation=תחביר Obsidian
+
+[importer.notion-api.option-formula-static]
+original=Static values
+translation=ערכים סטטיים
+
+[importer.notion-api.name-download-external]
+original=Download external attachments
+translation=הורד קבצים מצורפים חיצוניים
+
+[importer.notion-api.desc-download-external]
+original=Download external attachments (external URLs) to local files. Notion-hosted files are always downloaded.
+translation=הורד קבצים מצורפים חיצוניים (כתובות URL חיצוניות) לקבצים מקומיים. קבצים המאוחסנים ב-Notion יורדו תמיד.
+
+[importer.notion-api.name-single-line-breaks]
+original=Single line breaks
+translation=שבירות שורה בודדות
+
+[importer.notion-api.desc-single-line-breaks]
+original=Separate Notion blocks with only one line break instead of two. Some blocks (lists, toggles, tables) will still use double line breaks when required for proper Markdown syntax.
+translation=הפרד בלוקים של Notion עם שבירת שורה אחת בלבד במקום שתיים. חלק מהבלוקים (רשימות, מתגים, טבלאות) עדיין ישתמשו בשבירת שורה כפולה כנדרש לתחביר Markdown תקין.
+
+[importer.notion-api.name-cover-property]
+original=Cover property name
+translation=שם מאפיין כיסוי
+
+[importer.notion-api.desc-cover-property]
+original=Property name for page cover image in YAML frontmatter. 
+translation=שם מאפיין לתמונת כיסוי של עמוד במטא-נתונים בתחילת הקובץ בפורמט YAML. 
+
+[importer.notion-api.desc-cover-property-conflicts]
+original=Leave as "cover" if you don't have conflicts with existing properties.
+translation=השאר כ-"cover" אם אין לך התנגשויות עם מאפיינים קיימים.
+
+[importer.notion-api.name-database-property]
+original=Database property name
+translation=שם מאפיין מסד נתונים
+
+[importer.notion-api.desc-database-property]
+original=Property name in page frontmatter to link pages to their database .base file (default: "base")
+translation=שם מאפיין במטא-נתונים בתחילת הקובץ לקישור עמודים לקובץ ה-‎.base של מסד הנתונים שלהם (ברירת מחדל: "base")
+
+[importer.notion-api.name-linked-databases]
+original=Import linked databases
+translation=ייבא מסדי נתונים מקושרים
+
+[importer.notion-api.desc-linked-databases]
+original=Also import databases that the selected pages link to, so relations become links rather than names. This imports pages you did not select.
+translation=ייבא גם מסדי נתונים שהעמודים שנבחרו מקשרים אליהם, כך שיחסים יהפכו לקישורים ולא לשמות. פעולה זו מייבאת עמודים שלא נבחרו.
+
+[importer.notion-api.msg-token-first]
+original=Please enter your Notion API token first.
+translation=אנא הזן תחילה את טוקן ה-API של Notion.
+
+[importer.notion-api.msg-token-missing]
+original=Please enter your Notion API token.
+translation=אנא הזן את טוקן ה-API של Notion.
+
+[importer.notion-api.msg-load-pages-failed]
+original=Failed to load pages: {{error}}
+translation=טעינת עמודים נכשלה: {{error}}
+
+[importer.notion-api.msg-pick-page]
+original=Please select at least one page or database to import.
+translation=אנא בחר לפחות עמוד אחד או מסד נתונים אחד לייבוא.
+
+[importer.notion-api.msg-import-failed]
+original=Import failed: {{error}}
+translation=הייבוא נכשל: {{error}}
+
+[importer.notion-api.status-loading-items]
+original=Loading... ({{items}}, page {{page}})
+translation=טוען... ({{items}}, עמוד {{page}})
+
+[importer.notion-api.status-connecting]
+original=Connecting to Notion API...
+translation=מתחבר ל-API של Notion...
+
+[importer.notion-api.status-fetching]
+original=Fetching page content from Notion...
+translation=מביא תוכן עמודים מ-Notion...
+
+[importer.notion-api.status-preparing]
+original=Preparing to import {{items}}...
+translation=מכין לייבוא {{items}}...
+
+[importer.notion-api.status-importing-items]
+original=Importing {{items}}...
+translation=מייבא {{items}}...
+
+[importer.notion-api.status-importing-item]
+original=Importing item {{index}}/{{total}}...
+translation=מייבא פריט {{index}}/{{total}}...
+
+[importer.notion-api.status-importing-title]
+original=Importing: {{title}}
+translation=מייבא: {{title}}
+
+[importer.notion-api.status-relation-links]
+original=Processing relation links...
+translation=מעבד קישורי יחסים...
+
+[importer.notion-api.status-mention-links]
+original=Processing mention links...
+translation=מעבד קישורי אזכורים...
+
+[importer.notion-api.status-synced-blocks]
+original=Processing synced block child references...
+translation=מעבד הפניות צאצא של בלוקים מסונכרנים...
+
+[importer.notion-api.status-cleaning-ids]
+original=Cleaning up notion-id attributes...
+translation=מנקה תכונות notion-id...
+
+[importer.notion-api.status-done]
+original=Import completed successfully!
+translation=הייבוא הושלם בהצלחה!
+
+[importer.notion-api.status-replacing-relations]
+original=Replacing {{placeholders}}...
+translation=מחליף {{placeholders}}...
+
+[importer.notion-api.status-replacing-relation-links]
+original=Replacing relation placeholders with wiki links...
+translation=מחליף מצייני מקום של יחסים בקישורי ויקי...
+
+[importer.notion-api.status-importing-linked-databases]
+original=Importing {{databases}}...
+translation=מייבא {{databases}}...
+
+[importer.notion-api.status-importing-unimported]
+original=Importing unimported database {{id}}...
+translation=מייבא מסד נתונים שלא יובא {{id}}...
+
+[importer.notion-api.status-replacing-mentions]
+original=Replacing mention placeholders...
+translation=מחליף מצייני מקום של אזכורים...
+
+[importer.notion-api.status-replaced-mentions]
+original=Replaced {{links}} in {{files}}.
+translation=הוחלפו {{links}} ב-{{files}}.
+
+[importer.notion-api.status-replacing-synced]
+original=Replacing synced block child references...
+translation=מחליף הפניות צאצא של בלוקים מסונכרנים...
+
+[importer.notion-api.status-replaced-synced]
+original=Replaced {{references}} in {{files}} (imported {{imported}}).
+translation=הוחלפו {{references}} ב-{{files}} (יובאו {{imported}}).
+
+[importer.notion-api.status-downloading-attachment]
+original=Downloading attachment: {{name}}...
+translation=מוריד קובץ מצורף: {{name}}...
+
+[importer.notion-api.status-rate-limited]
+original=Rate limited. Waiting {{seconds}} seconds before retry ({{attempt}}/{{total}})...
+translation=הגבלת קצב. ממתין {{seconds}} שניות לפני ניסיון חוזר ({{attempt}}/{{total}})...
+
+[importer.notion-api.status-retrying]
+original=Notion returned {{status}}. Waiting {{seconds}} seconds before retry ({{attempt}}/{{total}})...
+translation=Notion החזיר {{status}}. ממתין {{seconds}} שניות לפני ניסיון חוזר ({{attempt}}/{{total}})...
+
+[importer.notion-api.status-retrying-attachment]
+original={{name}}: {{failure}}. Retrying in {{seconds}} seconds ({{attempt}}/{{total}})...
+translation={{name}}: {{failure}}. ניסיון חוזר בעוד {{seconds}} שניות ({{attempt}}/{{total}})...
+
+[importer.notion-api.status-processing-data-source]
+original=Processing database from data source: {{id}}...
+translation=מעבד מסד נתונים ממקור נתונים: {{id}}...
+
+[importer.notion-api.status-processing-database]
+original=Processing database: {{title}}...
+translation=מעבד מסד נתונים: {{title}}...
+
+[importer.notion-api.status-found-pages]
+original=Found {{pages}} in database {{title}}
+translation=נמצאו {{pages}} במסד הנתונים {{title}}
+
+[importer.notion-api.status-found-templates]
+original=Found {{templates}} in database {{title}}
+translation=נמצאו {{templates}} במסד הנתונים {{title}}
+
+[importer.notion-api.status-importing-template]
+original=Importing template: {{name}}...
+translation=מייבא תבנית: {{name}}...
+
+[importer.notion-api.label-import]
+original=Notion API import
+translation=ייבוא Notion API
+
+[importer.notion-api.label-item]
+original=Import item {{id}}
+translation=ייבוא פריט {{id}}
+
+[importer.notion-api.label-page]
+original=Page {{id}}
+translation=עמוד {{id}}
+
+[importer.notion-api.label-page-with-title]
+original=Page: {{title}} ({{id}})
+translation=עמוד: {{title}} ({{id}})
+
+[importer.notion-api.label-relation-page]
+original=Relation page {{id}}
+translation=עמוד קשר {{id}}
+
+[importer.notion-api.label-database-with-id]
+original=Database: {{title}} ({{id}})
+translation=מסד נתונים: {{title}} ({{id}})
+
+[importer.notion-api.label-mention-file]
+original=Mention file {{path}}
+translation=קובץ אזכור {{path}}
+
+[importer.notion-api.label-synced-block-file]
+original=Synced block file {{path}}
+translation=קובץ בלוק מסונכרן {{path}}
+
+[importer.notion-api.label-attachment]
+original=Attachment: {{name}}
+translation=קובץ מצורף: {{name}}
+
+[importer.notion-api.label-child-page]
+original=Child page: {{title}}
+translation=עמוד צאצא: {{title}}
+
+[importer.notion-api.label-synced-block]
+original=Synced block: {{name}}
+translation=בלוק מסונכרן: {{name}}
+
+[importer.notion-api.label-attachment-image]
+original=Image attachment
+translation=תמונה מצורפת
+
+[importer.notion-api.label-attachment-video]
+original=Video attachment
+translation=וידאו מצורף
+
+[importer.notion-api.label-attachment-audio]
+original=Audio attachment
+translation=קובץ מצורף שמע
+
+[importer.notion-api.label-attachment-file]
+original=File attachment
+translation=קובץ מצורף
+
+[importer.notion-api.label-attachment-pdf]
+original=PDF attachment
+translation=קובץ PDF מצורף
+
+[importer.notion-api.label-preview-child-page]
+original=Child page
+translation=עמוד צאצא
+
+[importer.notion-api.label-preview-database]
+original=Database
+translation=מסד נתונים
+
+[importer.notion-api.msg-preview-nested-content]
+original=Nested content is not loaded in the preview.
+translation=תוכן מקונן אינו נטען בתצוגה המקדימה.
+
+[importer.notion-api.msg-preview-content-not-loaded]
+original={{type}} is not loaded in the preview.
+translation={{type}} אינו נטען בתצוגה המקדימה.
+
+[importer.notion-api.msg-preview-content-not-loaded-with-caption]
+original={{type}}: {{caption}} is not loaded in the preview.
+translation={{type}}: {{caption}} אינו נטען בתצוגה המקדימה.
+
+[importer.notion-api.msg-preview-block-not-expanded]
+original={{type}} is not expanded in the preview.
+translation={{type}} אינו מורחב בתצוגה המקדימה.
+
+[importer.notion-api.label-fetch-children]
+original=Fetch children for {{context}} {{id}}
+translation=שליפת צאצאים עבור {{context}} {{id}}
+
+[importer.notion-api.block-paragraph]
+original=paragraph
+translation=פסקה
+
+[importer.notion-api.block-bulleted-list-item]
+original=bulleted list item
+translation=פריט רשימה עם תבליטים
+
+[importer.notion-api.block-numbered-list-item]
+original=numbered list item
+translation=פריט רשימה ממוספרת
+
+[importer.notion-api.block-todo-item]
+original=to-do item
+translation=פריט משימה
+
+[importer.notion-api.block-quote]
+original=quote block
+translation=בלוק ציטוט
+
+[importer.notion-api.block-callout]
+original=callout block
+translation=בלוק תיבת הערה
+
+[importer.notion-api.block-toggle]
+original=toggle block
+translation=בלוק מתקפל
+
+[importer.notion-api.block-toggleable-heading]
+original=toggleable heading
+translation=כותרת מתקפלת
+
+[importer.notion-api.block-column]
+original=column
+translation=עמודה
+
+[importer.notion-api.block-column-list]
+original=column list
+translation=רשימת עמודות
+
+[importer.notion-api.block-table]
+original=table
+translation=טבלה
+
+[importer.notion-api.block-generic]
+original=block
+translation=בלוק
+
+[importer.notion-api.label-meeting-notes]
+original=Meeting notes: {{name}}
+translation=הערות פגישה: {{name}}
+
+[importer.notion-api.label-meeting-notes-section]
+original=Meeting notes: {{name}} ({{section}})
+translation=הערות פגישה: {{name}} ({{section}})
+
+[importer.notion-api.label-untitled-meeting]
+original=Meeting notes {{id}}
+translation=הערות פגישה {{id}}
+
+[importer.notion-api.section-summary]
+original=summary
+translation=סיכום
+
+[importer.notion-api.section-notes]
+original=notes
+translation=הערות
+
+[importer.notion-api.section-transcript]
+original=transcript
+translation=תמלול
+
+[importer.notion-api.label-fetch-children-block]
+original=Fetch children for block {{id}}
+translation=שליפת צאצאים עבור בלוק {{id}}
+
+[importer.notion-api.reason-not-in-tree]
+original=Item not found in tree
+translation=הפריט לא נמצא בעץ
+
+[importer.notion-api.reason-unknown-type]
+original=Unknown type: {{type}}
+translation=סוג לא ידוע: {{type}}
+
+[importer.notion-api.reason-earlier-import]
+original=an earlier import had already written it
+translation=ייבוא קודם כבר כתב אותו
+
+[importer.notion-api.reason-attachment-exists]
+original={{path}} is already in the vault, the same size (incremental import)
+translation={{path}} כבר נמצא בכספת, באותו גודל (ייבוא מצטבר)
+
+[importer.notion-api.reason-http-status]
+original=HTTP {{status}}
+translation=HTTP {{status}}
+
+[importer.notion-api.reason-meeting-notes-pending]
+original=Notion has not finished generating them ({{status}})
+translation=Notion לא סיים ליצור אותם ({{status}})
+
+[importer.notion-api.reason-rate-limit-gave-up]
+original=rate limited, and gave up after {{retries}} retries
+translation=הוגבל קצב, וויתר לאחר {{retries}} ניסיונות חוזרים
+
+[importer.notion-api.reason-gave-up]
+original={{reason}}, and gave up after {{retries}} retries
+translation={{reason}}, וויתר לאחר {{retries}} ניסיונות חוזרים
+
+[importer.notion-api.reason-kept-link]
+original={{reason}}; kept the link to {{url}}
+translation={{reason}}; נשמר הקישור אל {{url}}
+
+[importer.notion.name]
+original=Notion
+translation=Notion
+
+[importer.notion.option-text]
+original=Notion (.zip)
+translation=Notion (.zip)
+
+[importer.notion.method-name]
+original=File import
+translation=ייבוא מקובץ
+
+[importer.notion.method-desc]
+original=Imports using a Notion export file (.zip). Requires no API token or internet connection, but does not preserve databases.
+translation=ייבוא באמצעות קובץ ייצוא של Notion (‏.zip). לא דורש אסימון API או חיבור לאינטרנט, אך לא שומר על מסדי נתונים.
+
+[importer.notion.file-type]
+original=Exported Notion
+translation=ייצוא Notion
+
+[importer.notion.label-id]
+original=Notion ID
+translation=מזהה Notion
+
+[importer.notion.desc-export]
+original=Export your workspace in HTML format, you will receive a zip file.
+translation=ייצא את מרחב העבודה שלך בעיצוב HTML, תקבל קובץ zip.
+
+[importer.notion.desc-files]
+original=Pick the zip file Notion sent you.
+translation=בחר את קובץ ה-zip ש-Notion שלח לך.
+
+[importer.notion.name-subfolders]
+original=Save parent pages in subfolders
+translation=שמור דפי הורה בתיקיות משנה
+
+[importer.notion.desc-subfolders]
+original=Places the parent database pages in the same folder as the nested content.
+translation=ממקם את דפי מסד הנתונים של ההורה באותה תיקייה כמו התוכן המקונן.
+
+[importer.notion.name-single-line-breaks]
+original=Single line breaks
+translation=מעברי שורה בודדים
+
+[importer.notion.desc-single-line-breaks]
+original=Separate Notion blocks with only one line break (default is 2).
+translation=הפרד בלוקים של Notion עם מעבר שורה אחד בלבד (ברירת מחדל היא 2).
+
+[importer.notion.msg-unknown-property]
+original=Property "{{property}}" has an unknown type ({{type}}); kept its value as text.
+translation=למאפיין "{{property}}" יש סוג לא ידוע ({{type}}); הערך נשמר כטקסט.
+
+[importer.notion.msg-unparsed-date]
+original=Could not determine the date in property "{{property}}": {{value}}. Kept its value as text.
+translation=לא ניתן לזהות את התאריך במאפיין "{{property}}": {{value}}. הערך נשמר כטקסט.
+
+[importer.notion.status-looking]
+original=Looking for files to import
+translation=מחפש קבצים לייבוא
+
+[importer.notion.status-resolving]
+original=Resolving links and de-duplicating files
+translation=פותר קישורים ומסיר כפילויות קבצים
+
+[importer.notion.status-starting]
+original=Starting import
+translation=מתחיל ייבוא
+
+[importer.notion.msg-markdown-export]
+original=This is a Markdown export. Export your Notion workspace as HTML instead.
+translation=זהו ייצוא Markdown. ייצא את מרחב העבודה של Notion כ-HTML במקום.
+
+[importer.notion.reason-markdown-export]
+original=it is a Markdown export; export your Notion workspace as HTML instead
+translation=זהו ייצוא Markdown; ייצא את מרחב העבודה שלך ב-Notion כ-HTML במקום
+
+[importer.notion.reason-no-page-body]
+original=page body was not found
+translation=טקסט רגיל של הדף לא נמצא
+
+[importer.roam-json.name]
+original=Roam Research
+translation=Roam Research
+
+[importer.roam-json.option-text]
+original=Roam Research (.json)
+translation=Roam Research (.json)
+
+[importer.roam-json.file-type]
+original=Roam (.json)
+translation=Roam (.json)
+
+[importer.roam-json.label-id]
+original=Roam UID
+translation=UID של Roam
+
+[importer.roam-json.desc-export]
+original=Export your data in JSON format.
+translation=ייצא את הנתונים שלך בעיצוב JSON.
+
+[importer.roam-json.desc-files]
+original=Pick the JSON file from your Roam export.
+translation=בחר את קובץ ה-JSON מייצוא Roam שלך.
+
+[importer.roam-json.name-embed-block-references]
+original=Show referenced blocks in place
+translation=הצג בלוקים מקושרים במקומם
+
+[importer.roam-json.desc-embed-block-references]
+original=Roam shows the contents of a referenced block where the reference stands. If enabled, references become embeds rather than links.
+translation=Roam מציג את תוכן הבלוק המקושר במקום שבו ההפניה נמצאת. אם מופעל, הפניות הופכות להטמעות במקום קישורים.
+
+[importer.roam-json.name-drop-unresolved-references]
+original=Remove references to missing blocks
+translation=הסר הפניות לבלוקים חסרים
+
+[importer.roam-json.desc-drop-unresolved-references]
+original=Some references name a block that is not in the export. If enabled, they are removed; if not, they are kept as Roam wrote them.
+translation=חלק מההפניות מצביעות על בלוק שאינו נמצא בייצוא. אם מופעל, הן מוסרות; אם לא, הן נשמרות כפי ש-Roam כתב אותן.
+
+[importer.roam-json.name-convert-attributes]
+original=Convert attributes to properties
+translation=המר תכונות למאפיינים
+
+[importer.roam-json.desc-convert-attributes]
+original=Convert eligible top-level Roam attributes into Obsidian properties. Referenced attributes remain in the note so links to them keep working.
+translation=המר תכונות Roam ברמה עליונה מתאימות למאפייני Obsidian. תכונות מקושרות נשארות בהערה כדי שקישורים אליהן ימשיכו לעבוד.
+
+[importer.roam-json.name-tags-as-links]
+original=Convert tags to links
+translation=המר תגיות לקישורים
+
+[importer.roam-json.desc-tags-as-links]
+original=A tag in Roam is a reference to the page of that name. If enabled, "#tag" becomes "[[tag]]".
+translation=תגית ב-Roam היא הפניה לדף בשם זה. אם מופעל, "#tag" הופך ל-"[[tag]]".
+
+[importer.roam-json.name-drop-queries]
+original=Remove queries
+translation=הסר שאילתות
+
+[importer.roam-json.desc-drop-queries]
+original=If enabled, queries are removed. If not, a query becomes an Obsidian search that shows its results in the note.
+translation=אם מופעל, שאילתות מוסרות. אם לא, שאילתה הופכת לחיפוש Obsidian שמציג את תוצאותיו בהערה.
+
+[importer.roam-json.reason-empty-title]
+original=Title is empty
+translation=הכותרת ריקה
+
+[importer.roam-json.reason-unexpected-extension]
+original=Unexpected file extension
+translation=סיומת הקובץ לא צפויה
+
+[importer.samsung-notes.name]
+original=Samsung Notes
+translation=Samsung Notes
+
+[importer.samsung-notes.option-text]
+original=Samsung Notes (.sdocx)
+translation=Samsung Notes (.sdocx)
+
+[importer.samsung-notes.file-type]
+original=Samsung Notes files
+translation=קבצי Samsung Notes
+
+[importer.samsung-notes.desc-export]
+original=In Samsung Notes, select the notes you want and save them as Samsung Notes files (.sdocx). Then move the files to this device.
+translation=ב-Samsung Notes, בחרו את הפתקים שברצונכם לייצא ושמרו אותם כקבצי Samsung Notes (.sdocx). לאחר מכן העבירו את הקבצים למכשיר זה.
+
+[importer.samsung-notes.msg-unsupported-pages]
+original={{name}}: text boxes, images, and PDFs placed on a page are not imported yet.
+translation={{name}}: תיבות טקסט, תמונות וקבצי PDF שמוצבים על דף עדיין לא מיובאים.
+
+[importer.samsung-notes.reason-not-samsung-note]
+original=it is not a Samsung Notes file
+translation=זהו לא קובץ Samsung Notes
+
+[importer.samsung-notes.reason-unreadable-note]
+original=its text is stored in a way Importer can't read yet
+translation=הטקסט שלו מאוחסן בצורה שהמייבא עדיין לא יכול לקרוא
+
+[importer.samsung-notes.reason-missing-image]
+original=the image is missing from {{name}}
+translation=התמונה חסרה מתוך {{name}}
+
+[importer.textbundle.name]
+original=Textbundle files
+translation=קובצי Textbundle
+
+[importer.textbundle.option-text]
+original=Textbundle (.textbundle, .textpack)
+translation=Textbundle (.textbundle, .textpack)
+
+[importer.textbundle.file-type]
+original=Textbundle
+translation=Textbundle
+
+[importer.textbundle.desc-export]
+original=Export your notes as textbundle or textpack, which Agenda, Craft, Taio, Ulysses and Zettlr can all write.
+translation=ייצא את ההערות שלך כ-textbundle או textpack, שאותם Agenda,‏ Craft,‏ Taio,‏ Ulysses ו-Zettlr יכולים לכתוב.
+
+[importer.textbundle.msg-platform]
+original=Due to platform limitations, only textpack and zip files can be imported from this device. Open your vault on a Mac to import textbundle files.
+translation=בשל מגבלות הפלטפורמה, ניתן לייבא רק קובצי textpack ו-zip ממכשיר זה. פתח את הכספת שלך ב-Mac כדי לייבא קובצי textbundle.
+
+[importer.textbundle.reason-no-markdown]
+original=The textbundle does not contain markdown
+translation=ה-textbundle אינו מכיל Markdown
+
+[importer.textbundle.reason-not-media]
+original=the file is not a media or markdown file.
+translation=הקובץ אינו קובץ מדיה או Markdown.
+
+[importer.textbundle.reason-already-exists]
+original=the file already exists.
+translation=הקובץ כבר קיים.
+
+[importer.tomboy.name]
+original=Tomboy/Gnote
+translation=Tomboy/Gnote
+
+[importer.tomboy.option-text]
+original=Tomboy/Gnote (.note)
+translation=Tomboy/Gnote ‏(.note)
+
+[importer.tomboy.file-type]
+original=Tomboy/Gnote
+translation=Tomboy/Gnote
+
+[importer.tomboy.label-id]
+original=Tomboy ID
+translation=מזהה Tomboy
+
+[importer.tomboy.desc-files-mac]
+original=Tomboy notes are typically found in: ~/Library/Application Support/Tomboy
+translation=הערות Tomboy נמצאות בדרך כלל ב: ~/Library/Application Support/Tomboy
+
+[importer.tomboy.desc-files-windows]
+original=Tomboy notes are typically found in: %APPDATA%\\Tomboy
+translation=הערות Tomboy נמצאות בדרך כלל ב: %APPDATA%\\Tomboy
+
+[importer.tomboy.desc-files-linux]
+original=Tomboy notes are typically found in: ~/.local/share/tomboy - or GNote: ~/.local/share/gnote
+translation=הערות Tomboy נמצאות בדרך כלל ב: ~/.local/share/tomboy - או GNote:‏ ~/.local/share/gnote
+
+[importer.tomboy.name-todo]
+original=Convert TODO lists to checkboxes
+translation=המרת רשימות TODO לתיבות סימון
+
+[importer.tomboy.desc-todo]
+original=When enabled, lists in notes with "TODO" in the title will be converted to task lists with checkboxes. Strikethrough items will be marked as completed.
+translation=כאשר מופעל, רשימות בהערות עם "TODO" בכותרת יומרו לרשימות משימות עם תיבות סימון. פריטים עם קו חוצה יסומנו כהושלמו.
+
+[importer.tomboy.name-keep-title]
+original=Keep title in Markdown
+translation=שמירת כותרת ב-Markdown
+
+[importer.tomboy.desc-keep-title]
+original=Choose whether to keep the note title in the Markdown content. The automatic option keeps titles only when special characters are lost in filename conversion.
+translation=בחר אם לשמור את כותרת ההערה בתוכן ה-Markdown. האפשרות אוטומטי שומרת כותרות רק כאשר תווים מיוחדים אובדים בהמרה לשם קובץ.
+
+[importer.tomboy.option-automatic]
+original=Automatic
+translation=אוטומטי
+
+[importer.tomboy.option-keep-titles]
+original=Keep titles
+translation=שמירת כותרות
+
+[importer.tomboy.option-filename-only]
+original=Filename only
+translation=שם קובץ בלבד

@@ -3,12 +3,101 @@
  * Handles downloading and processing attachments (images, files, videos, PDFs)
  */
 
-import { DataWriteOptions, normalizePath, requestUrl, TFile } from 'obsidian';
+import { App, DataWriteOptions, normalizePath, RequestUrlResponse, requestUrl, TFile, Vault } from 'obsidian';
+import { ImportContext } from '../../import-context';
+import { i18n } from '../../i18n';
 import { RichTextItemResponse } from '@notionhq/client';
-import { sanitizeFileName } from '../../util';
+import { availableFileName, extensionFromName, sanitizeFileName } from '../../util';
 import { splitext, parseFilePath } from '../../filesystem';
 import { extensionForMime } from '../../mime';
+import { backOffBeforeRetry } from './utils';
 import { NotionAttachment, AttachmentResult, BlockConversionContext, FormatAttachmentLinkParams } from './types';
+
+interface DownloadedAttachment {
+	arrayBuffer: ArrayBuffer;
+	contentType?: string;
+}
+
+const MAX_ATTACHMENT_RETRIES = 3;
+
+// Bound recovery when the vault index and filesystem keep disagreeing.
+const MAX_NAME_COLLISIONS = 20;
+
+const RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
+
+// Notion storage uses 202 while preparing a file; external servers may use it as a refusal.
+function worthAnotherTry(status: number, notionHosted: boolean): boolean {
+	if (status === 202) return notionHosted;
+
+	return RETRYABLE_STATUSES.has(status);
+}
+
+// Retry connection failures, not persistent DNS or certificate errors.
+const RETRYABLE_NETWORK_ERRORS = /ERR_CONNECTION_RESET|ERR_CONNECTION_CLOSED|ERR_CONNECTION_ABORTED|ERR_NETWORK_CHANGED|ERR_TIMED_OUT|ERR_EMPTY_RESPONSE|ERR_SOCKET_NOT_CONNECTED/;
+
+async function requestAttachment(
+	attachment: NotionAttachment,
+	filename: string,
+	ctx: ImportContext
+): Promise<RequestUrlResponse> {
+	const notionHosted = attachment.type === 'file';
+
+	for (let attempt = 0; ; attempt++) {
+		const lastTry = attempt >= MAX_ATTACHMENT_RETRIES;
+		let answer: RequestUrlResponse | null = null;
+		let thrown: unknown;
+		let failure: string;
+
+		try {
+			answer = await requestUrl({ url: attachment.url, method: 'GET', throw: false });
+			if (lastTry || !worthAnotherTry(answer.status, notionHosted)) return answer;
+
+			failure = `HTTP ${answer.status}`;
+		}
+		catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			if (lastTry || !RETRYABLE_NETWORK_ERRORS.test(message)) throw error;
+
+			thrown = error;
+			failure = message;
+		}
+
+		const waitFor = Math.pow(2, attempt);
+		const waiting = i18n.importer.notionApi.statusRetryingAttachment({
+			name: filename,
+			failure,
+			seconds: waitFor,
+			attempt: attempt + 1,
+			total: MAX_ATTACHMENT_RETRIES,
+		});
+
+		// Preserve the response or error that prompted the retry.
+		if (!await backOffBeforeRetry(ctx, waitFor, waiting)) {
+			if (answer) return answer;
+			throw thrown;
+		}
+	}
+}
+
+/** Preserves external links; failed Notion-hosted files remain import failures. */
+function reportUndownloadable(
+	attachment: NotionAttachment,
+	filename: string,
+	reason: string,
+	ctx: ImportContext
+): AttachmentResult {
+	const isLink = attachment.type === 'external' && !attachment.url.toLowerCase().startsWith('data:');
+
+	const label = i18n.importer.notionApi.labelAttachment({ name: filename });
+
+	if (isLink) ctx.reportSkipped(label, i18n.importer.notionApi.reasonKeptLink({ reason, url: attachment.url }));
+	else ctx.reportFailed(label, reason);
+
+	return {
+		path: attachment.url,
+		isLocal: false
+	};
+}
 
 /**
  * Download an attachment and save it to the vault
@@ -20,10 +109,11 @@ export async function downloadAttachment(
 	attachment: NotionAttachment,
 	context: BlockConversionContext
 ): Promise<AttachmentResult> {
-	const { vault, ctx, downloadExternalAttachments, currentPageTitle, incrementalImport } = context;
+	const { vault, ctx, downloadExternalAttachments, currentPageTitle, reuseExistingAttachments } = context;
 
 	// Determine if we should download this attachment
-	const shouldDownload = attachment.type === 'file' || (attachment.type === 'external' && downloadExternalAttachments);
+	const shouldDownload = !context.forChildrenOnly
+		&& (attachment.type === 'file' || (attachment.type === 'external' && downloadExternalAttachments));
 
 	if (!shouldDownload) {
 		// Return original URL for external files when download is disabled
@@ -33,110 +123,99 @@ export async function downloadAttachment(
 		};
 	}
 
+	const isDataUrl = attachment.url.toLowerCase().startsWith('data:');
+
 	// Extract filename early for error reporting
 	// Priority: attachment.name > URL extraction > currentPageTitle > 'attachment'
-	let filename = attachment.name || extractFilenameFromUrl(attachment.url) || currentPageTitle || 'attachment';
+	const sourceName = attachment.name || (isDataUrl ? '' : extractFilenameFromUrl(attachment.url));
+	const fromPageTitle = !sourceName && Boolean(currentPageTitle);
+	let filename = sourceName || currentPageTitle || 'attachment';
 	filename = sanitizeFileName(filename);
 
 	try {
-		// Download the file first to get Content-Type header
-		ctx.status(`Downloading attachment: ${filename}...`);
-		const response = await requestUrl({
-			url: attachment.url,
-			method: 'GET',
-			throw: false,
-		});
+		ctx.status(i18n.importer.notionApi.statusDownloadingAttachment({ name: filename }));
 
-		if (response.status !== 200) {
-			console.error(`Failed to download attachment "${filename}": ${response.status}`);
-			ctx.reportFailed(`Attachment: ${filename}`, `HTTP ${response.status}`);
-			return {
-				path: attachment.url,
-				isLocal: false
+		const probe = context.rangeProbe ??= { answered: true };
+
+		if (reuseExistingAttachments && !isDataUrl && probe.answered) {
+			const probed = await probeAttachmentSize(attachment.url, probe);
+
+			if (probed) {
+				const probedName = withInferredExtension(filename, probed.contentType, fromPageTitle);
+				const existingFile = attachmentAlreadyImported(
+					vault, await resolveTargetPath(context, probedName), probedName, probed.size
+				);
+
+				if (existingFile) return skipExisting(ctx, existingFile, probedName);
+			}
+		}
+
+		let downloaded: DownloadedAttachment;
+
+		if (isDataUrl) {
+			downloaded = decodeDataUrl(attachment.url);
+		}
+		else {
+			const response = await requestAttachment(attachment, filename, ctx);
+
+			if (response.status !== 200) {
+				console.error(`Failed to download attachment "${filename}": ${response.status}`);
+				return reportUndownloadable(
+					attachment,
+					filename,
+					i18n.importer.notionApi.reasonHttpStatus({ status: response.status }),
+					ctx
+				);
+			}
+
+			downloaded = {
+				arrayBuffer: response.arrayBuffer,
+				contentType: response.headers['content-type'] || response.headers['Content-Type'],
 			};
 		}
 
-		// Check if filename has an extension, if not, infer from Content-Type
-		const [basename, ext] = splitext(filename);
-		if (!ext) {
-			const contentType = response.headers['content-type'] || response.headers['Content-Type'];
-			if (contentType) {
-				const extension = extensionForMime(contentType);
-				if (extension) {
-					filename = `${basename}.${extension}`;
-				}
-			}
-		}
+		filename = withInferredExtension(filename, downloaded.contentType, fromPageTitle);
+		let targetFilePath = await resolveTargetPath(context, filename);
 
-		// Get available path for attachment using the provided function or fallback
-		let targetFilePath: string;
-		if (context.getAvailableAttachmentPath) {
-			// Use the FormatImporter's method which respects Obsidian's settings
-			targetFilePath = await context.getAvailableAttachmentPath(filename);
-		}
-		else {
-			// Fallback: construct path manually (shouldn't happen in normal usage)
-			const sourceFilePath = context.currentFilePath || context.currentFolderPath || '';
-			targetFilePath = sourceFilePath
-				? normalizePath(`${sourceFilePath}/${filename}`)
-				: filename;
-		}
+		if (reuseExistingAttachments) {
+			const existingFile = attachmentAlreadyImported(vault, targetFilePath, filename, downloaded.arrayBuffer.byteLength);
 
-		console.log(`[ATTACHMENT] Incremental import enabled: ${incrementalImport}, Original filename: ${filename}`);
-		console.log(`[ATTACHMENT] Available target path: ${targetFilePath}`);
-
-		// Check for incremental import: skip if file exists with same size
-		if (incrementalImport) {
-			// Extract the basename from the target path to see if filename was changed
-			const { parent: targetParent, basename: targetBasename } = parseFilePath(targetFilePath);
-			// Reconstruct the full filename with extension
-			const targetFullName = targetBasename + (ext ? `.${ext}` : '');
-
-			console.log(`[ATTACHMENT] Target full filename: ${targetFullName}`);
-
-			// If filename changed (e.g., "file.jpg" → "file 1.jpg"), it means the original file exists
-			if (targetFullName !== filename) {
-				console.log(`[ATTACHMENT] Filename changed (${filename} → ${targetFullName}), original file exists`);
-
-				// Construct the original file path by replacing the changed filename with the original
-				const originalFilePath = normalizePath(`${targetParent}/${filename}`);
-
-				console.log(`[ATTACHMENT] Checking original file: ${originalFilePath}`);
-				const existingFile = vault.getAbstractFileByPath(originalFilePath);
-
-				if (existingFile && existingFile instanceof TFile) {
-					const downloadedSize = response.arrayBuffer.byteLength;
-					console.log(`[ATTACHMENT] Downloaded size: ${downloadedSize} bytes, Existing size: ${existingFile.stat.size} bytes`);
-
-					// Compare file sizes
-					if (existingFile.stat.size === downloadedSize) {
-						console.log(`[ATTACHMENT] Skipping attachment (same size): ${filename}`);
-						ctx.reportSkipped(`Attachment: ${filename}`, 'already exists with same size (incremental import)');
-
-						// Return existing file path (don't save to disk)
-						const { parent: existingParent, basename: existingBasename } = parseFilePath(originalFilePath);
-						const filePathWithoutExt = normalizePath(existingParent ? `${existingParent}/${existingBasename}` : existingBasename);
-						return {
-							path: filePathWithoutExt,
-							isLocal: true,
-							filename: filename
-						};
-					}
-					else {
-						console.log(`[ATTACHMENT] Sizes don't match, will save as new file: ${targetFullName}`);
-					}
-				}
-			}
-			else {
-				console.log(`[ATTACHMENT] Filename unchanged, original file doesn't exist`);
-			}
+			if (existingFile) return skipExisting(ctx, existingFile, filename);
 		}
 
 		// Save the file to disk
 		const options: DataWriteOptions = {};
 		if (attachment.created_time) options.ctime = new Date(attachment.created_time).getTime();
 		if (attachment.last_edited_time) options.mtime = new Date(attachment.last_edited_time).getTime();
-		await vault.createBinary(targetFilePath, response.arrayBuffer, options);
+		const { parent: attachmentFolder, name: firstName } = parseFilePath(targetFilePath);
+		const inFolder = (name: string) => normalizePath(attachmentFolder ? `${attachmentFolder}/${name}` : name);
+		const attemptedPaths = new Set<string>();
+
+		for (;;) {
+			attemptedPaths.add(targetFilePath);
+
+			try {
+				await vault.createBinary(targetFilePath, downloaded.arrayBuffer, options);
+				break;
+			}
+			catch (error) {
+				// The path can be claimed between selection and write.
+				const occupied = vault.getAbstractFileByPathInsensitive(targetFilePath);
+				if (!(occupied instanceof TFile) && !isFileExistsError(error)) throw error;
+
+				if (attemptedPaths.size > MAX_NAME_COLLISIONS || await ctx.shouldStop()) throw error;
+
+				if (reuseExistingAttachments && occupied instanceof TFile && occupied.stat.size === downloaded.arrayBuffer.byteLength) {
+					return skipExisting(ctx, occupied, filename);
+				}
+
+				targetFilePath = await resolveTargetPath(context, filename);
+				// Avoid paths already attempted when the vault returns the same name.
+				if (attemptedPaths.has(targetFilePath)) {
+					targetFilePath = inFolder(availableFileName(firstName, name => attemptedPaths.has(inFolder(name))));
+				}
+			}
+		}
 
 		// Return the file path without extension (for wiki links) and with extension (for markdown links)
 		const { parent, basename: fileBasename } = parseFilePath(targetFilePath);
@@ -150,12 +229,136 @@ export async function downloadAttachment(
 	catch (error) {
 		const errorMsg = error instanceof Error ? error.message : String(error);
 		console.error(`Failed to download attachment "${filename}":`, error);
-		ctx.reportFailed(`Attachment: ${filename}`, errorMsg);
-		return {
-			path: attachment.url,
-			isLocal: false
-		};
+		return reportUndownloadable(attachment, filename, errorMsg, ctx);
 	}
+}
+
+function isFileExistsError(error: unknown): boolean {
+	const message = error instanceof Error ? error.message : String(error);
+	return /\bEEXIST\b|\bFile already exists\b/i.test(message);
+}
+
+async function probeAttachmentSize(url: string, probe: { answered: boolean }): Promise<{ size: number, contentType?: string } | null> {
+	// Presigned S3 URLs may reject HEAD, so request only the first byte.
+	const response = await requestUrl({ url, method: 'GET', headers: { Range: 'bytes=0-0' }, throw: false });
+
+	if (response.status !== 206) {
+		// A 200 response ignored the range and downloaded the whole file.
+		probe.answered = false;
+		return null;
+	}
+
+	const contentRange = response.headers['content-range'] ?? response.headers['Content-Range'];
+	const total = /\/(\d+)\s*$/.exec(contentRange ?? '')?.[1];
+	if (!total) {
+		probe.answered = false;
+		return null;
+	}
+
+	return {
+		size: Number(total),
+		contentType: response.headers['content-type'] ?? response.headers['Content-Type'],
+	};
+}
+
+// These name the script or a generic download, not what the file is.
+const GENERIC_EXTENSION = /^(bin|ashx|aspx?|php|jsp|cgi)$/i;
+
+function withInferredExtension(filename: string, contentType: string | undefined, fromPageTitle = false): string {
+	if (!contentType) return filename;
+	const inferred = extensionForMime(contentType);
+	if (!inferred) return filename;
+
+	const existing = !fromPageTitle && extensionFromName(filename);
+	if (!existing) return `${filename}.${inferred}`;
+
+	if (GENERIC_EXTENSION.test(existing) && contentType.trim().toLowerCase().startsWith('image/')) {
+		return `${filename.slice(0, -existing.length)}${inferred}`;
+	}
+	return filename;
+}
+
+async function resolveTargetPath(context: BlockConversionContext, filename: string): Promise<string> {
+	if (context.getAvailableAttachmentPath) return await context.getAvailableAttachmentPath(filename);
+
+	const sourceFilePath = context.currentFilePath || context.currentFolderPath || '';
+	return sourceFilePath ? normalizePath(`${sourceFilePath}/${filename}`) : filename;
+}
+
+function skipExisting(ctx: ImportContext, file: TFile, filename: string): AttachmentResult {
+	ctx.reportSkipped(
+		i18n.importer.notionApi.labelAttachment({ name: filename }),
+		i18n.importer.notionApi.reasonAttachmentExists({ path: file.path })
+	);
+
+	return linkToExisting(file, filename);
+}
+
+function linkToExisting(file: TFile, filename: string): AttachmentResult {
+	const { parent, basename } = parseFilePath(file.path);
+
+	return {
+		path: normalizePath(parent ? `${parent}/${basename}` : basename),
+		isLocal: true,
+		filename,
+	};
+}
+
+function attachmentAlreadyImported(vault: Vault, targetFilePath: string, filename: string, size: number): TFile | null {
+	const { parent, basename } = parseFilePath(targetFilePath);
+	const [, extension] = splitext(filename);
+	// An unchanged target name means there was no collision to inspect.
+	if (basename + (extension ? `.${extension}` : '') === filename) return null;
+
+	const existingFile = vault.getAbstractFileByPathInsensitive(normalizePath(`${parent}/${filename}`));
+
+	return existingFile instanceof TFile && existingFile.stat.size === size ? existingFile : null;
+}
+
+function decodeDataUrl(url: string): DownloadedAttachment {
+	const match = /^data:([^,]*),([\s\S]*)$/i.exec(url);
+	if (!match) throw new Error('Malformed data URL');
+
+	const [, mediaType, body] = match;
+	const parameters = mediaType.split(';').map(part => part.trim()).filter(Boolean);
+	const contentType = parameters[0]?.includes('/') ? parameters[0] : undefined;
+	const isBase64 = parameters.some(parameter => parameter.toLowerCase() === 'base64');
+
+	const percentDecoded = decodePercentEncoding(body);
+	const bytes = isBase64 ? decodeBase64(percentDecoded) : percentDecoded;
+
+	const copy = new Uint8Array(bytes.length);
+	copy.set(bytes);
+	return { arrayBuffer: copy.buffer, contentType };
+}
+
+function decodePercentEncoding(body: string): Uint8Array {
+	const bytes: number[] = [];
+
+	for (let i = 0; i < body.length; i++) {
+		if (body[i] === '%' && i + 2 < body.length) {
+			const byte = Number.parseInt(body.substring(i + 1, i + 3), 16);
+			if (!Number.isNaN(byte)) {
+				bytes.push(byte);
+				i += 2;
+				continue;
+			}
+		}
+
+		bytes.push(body.charCodeAt(i));
+	}
+
+	return new Uint8Array(bytes);
+}
+
+function decodeBase64(bytes: Uint8Array): Uint8Array {
+	let encoded = '';
+	for (const byte of bytes) encoded += String.fromCharCode(byte);
+
+	const binary = atob(encoded.replace(/\s/g, ''));
+	const decoded = new Uint8Array(binary.length);
+	for (let i = 0; i < binary.length; i++) decoded[i] = binary.charCodeAt(i);
+	return decoded;
 }
 
 /**
@@ -358,14 +561,14 @@ export function formatAttachmentLink(params: FormatAttachmentLinkParams): string
 export async function downloadAndFormatAttachment(
 	attachment: NotionAttachment,
 	context: {
-		vault: any;
-		app: any;
-		ctx: any;
+		vault: Vault;
+		app: App;
+		ctx: ImportContext;
 		currentFilePath?: string;
 		currentFolderPath?: string;
 		downloadExternalAttachments?: boolean;
-		incrementalImport?: boolean;
-		onAttachmentDownloaded?: () => void;
+		reuseExistingAttachments?: boolean;
+		onAttachmentDownloaded?: (filename: string) => void;
 		getAvailableAttachmentPath?: (filename: string) => Promise<string>;
 	},
 	options?: {
@@ -383,7 +586,7 @@ export async function downloadAndFormatAttachment(
 
 		// Report progress if attachment was downloaded
 		if (result.isLocal && context.onAttachmentDownloaded) {
-			context.onAttachmentDownloaded();
+			context.onAttachmentDownloaded(result.filename ?? '');
 		}
 
 		// Format link according to user's vault settings
@@ -407,4 +610,3 @@ export async function downloadAndFormatAttachment(
 		return `${linkPrefix}[${linkText}](${attachment.url})`;
 	}
 }
-

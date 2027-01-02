@@ -1,38 +1,69 @@
 {
 	"name": "obsidian-importer",
-	"version": "1.8.4",
-	"description": "Import data from Notion, Evernote, Apple Notes, Microsoft OneNote, Google Keep, Bear, Roam, Textbundle, CSV, and HTML files.",
+	"version": "3.2.0",
+	"description": "Import data from Airtable, Notion, Evernote, Apple Notes, Apple Journal, Microsoft OneNote, Google Keep, Samsung Notes, Bear, Roam, Reflect, Logseq, Tomboy, Textbundle, CSV, and HTML files.",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
-		"build": "tsc -skipLibCheck && node esbuild.config.mjs production",
+		"build": "tsc --skipLibCheck && node esbuild.config.mjs production",
 		"version": "node version-bump.mjs && git add manifest.json package.json versions.json",
-		"lint": "eslint src --fix"
+		"lint": "eslint src --fix",
+		"lint:check": "eslint src",
+		"lint:review": "eslint src -c eslint.review.config.mjs",
+		"locales": "tsx scripts/locales.ts",
+		"translate-locales": "tsx scripts/translate-locales.ts",
+		"web": "node web/build.mjs serve",
+		"web:build": "node web/build.mjs production",
+		"test": "node scripts/test.mjs",
+		"e2e": "node scripts/e2e.mjs",
+		"typecheck": "tsc -p tsconfig.typecheck.json --noEmit"
 	},
 	"keywords": [],
 	"author": "",
 	"license": "MIT",
+	"packageManager": "pnpm@10.20.0",
 	"devDependencies": {
+		"@eslint/js": "9.39.4",
 		"@microsoft/microsoft-graph-types": "2.38.0",
-		"@stylistic/eslint-plugin": "5.7.1",
+		"@stylistic/eslint-plugin": "5.10.0",
 		"@types/node": "20.19.27",
-		"@types/xml-flow": "1.0.1",
-		"builtin-modules": "3.3.0",
+		"@types/sax": "1.2.7",
+		"@types/sql.js": "1.4.11",
+		"@types/turndown": "5.0.6",
 		"esbuild": "0.25.4",
-		"eslint": "9.39.2",
+		"eslint": "9.39.4",
+		"eslint-plugin-obsidianmd": "^0.4.1",
+		"linkedom": "0.18.13",
+		"moment": "2.30.1",
 		"obsidian": "latest",
+		"sass": "^1.103.1",
 		"tslib": "2.4.0",
+		"tsx": "4.23.5",
+		"turndown": "7.2.4",
 		"typescript": "5.9.3",
-		"typescript-eslint": "8.51.0"
+		"typescript-eslint": "8.59.3",
+		"yaml": "^2.9.0"
 	},
 	"dependencies": {
 		"@joplin/turndown-plugin-gfm": "1.0.62",
-		"@notionhq/client": "^5.3.0",
+		"@notionhq/client": "5.20.0",
 		"@zip.js/zip.js": "2.7.60",
+		"airtable": "^0.12.2",
+		"defuddle": "^0.19.2",
+		"knap": "^0.6.0",
 		"mathml-to-latex": "^1.5.0",
 		"plain-tag": "0.1.3",
-		"protobufjs": "7.2.5",
-		"static-params": "0.4.0",
-		"xml-flow": "1.0.4"
+		"protobufjs": "7.6.5",
+		"sax": "1.6.0",
+		"sql.js": "1.14.2",
+		"static-params": "0.4.0"
+	},
+	"pnpm": {
+		"overrides": {
+			"esbuild": ">=0.28.1",
+			"@xmldom/xmldom@>=0.9.0 <=0.9.11": "^0.9.12",
+			"@xmldom/xmldom@>=0.7.0 <=0.8.14": "^0.8.15",
+			"fast-uri@>=3.0.0 <3.1.6": "^3.1.6"
+		}
 	}
 }

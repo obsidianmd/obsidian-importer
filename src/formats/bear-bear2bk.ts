@@ -1,8 +1,16 @@
-import { DataWriteOptions, normalizePath, Notice, TFile, Setting } from 'obsidian';
-import { path, parseFilePath } from '../filesystem';
-import { FormatImporter } from '../format-importer';
-import { ImportContext } from '../main';
+import { DataWriteOptions, normalizePath, Notice, Platform, TFile, TFolder } from 'obsidian';
+import { parseFilePath } from '../filesystem';
+import { FormatImporter, NoteTemplateSample, TEMPLATE_PREVIEW_LIMIT } from '../format-importer';
+import { ImportContext } from '../import-context';
+import { i18n } from '../i18n';
+import type { ManagedTemplateProperty } from '../note-template-configurator';
+import { PREVIEW_IMAGE_PLACEHOLDER, PreviewImageStore, previewImageMime } from '../preview-image';
+import { sanitizeFileName } from '../util';
 import { readZip, ZipEntryFile } from '../zip';
+import { prepareBearApplicationMarkdown, readBearApplicationDatabase } from './bear/application-data';
+import type { BearApplicationAttachment } from './bear/application-data';
+import { BearTagPlacement, convertBearNote, transformBearMarkdownOutsideCode } from './bear/convert';
+
 
 type Metadata = {
 	id: string;
@@ -16,64 +24,208 @@ type IDMappingValue = {
 	filename: string;
 	metadata: Metadata;
 	file: TFile;
+	written: boolean;
 };
 
 export class Bear2bkImporter extends FormatImporter {
+	static extensions = ['bear2bk', 'zip'];
+
+	interruption = 'pause' as const;
+
 	private attachmentMap: Record<string, string> = {};
+	private writtenAttachmentPaths = new Set<string>();
 	private flattenTags: boolean = false;
-	private storeId: boolean = false;
+	private tagPlacement: BearTagPlacement = 'inline';
 
 	init() {
-		this.addFileChooserSetting('Bear2bk', ['bear2bk']);
-		this.addOutputLocationSetting('Bear');
+		this.addInstructions(this.addExportSetting(i18n.importer.bear.descExport()));
 
-		new Setting(this.modal.contentEl)
-			.setName('Flatten nested tags')
-			.setDesc(
-				'When enabled, tags will be split on slashes (/) during import.'
-			)
+		this.addFileChooserSetting(i18n.importer.bear.fileType(), Bear2bkImporter.extensions);
+		this.defaultOutputFolder = 'Bear';
+		this.idProperty = 'bear-id';
+		this.idLabel = i18n.importer.bear.labelId();
+
+		this.addSetting('template')
+			?.setName(i18n.importer.bear.nameTagsProperty())
+			.setDesc(i18n.importer.bear.descTagsProperty())
 			.addToggle(t => t
 				.setValue(false)
-				.onChange(async v => this.flattenTags = v)
+				.onChange(async v => {
+					this.tagPlacement = v ? 'property' : 'inline';
+					this.templateSettingsChanged();
+				})
 			);
 
-		new Setting(this.modal.contentEl)
-			.setName('Store note identifiers in front matter')
-			.setDesc(
-				'Links will be automatically updated. Enable this if the note identifier is used outside of linking between notes.'
-			)
+		this.addSetting('template')
+			?.setName(i18n.importer.bear.nameFlattenTags())
+			.setDesc(i18n.importer.bear.descFlattenTags())
 			.addToggle(t => t
 				.setValue(false)
-				.onChange(async v => this.storeId = v)
+				.onChange(async v => {
+					this.flattenTags = v;
+					this.templateSettingsChanged();
+				})
 			);
+
 	}
 
-	private extractTagsFromContent(content: string): string[] {
-		const tags = new Set<string>();
+	protected override managedTemplateProperties(): ManagedTemplateProperty[] {
+		return this.tagPlacement === 'property'
+			? [{ key: 'tags', value: '{{tags}}' }]
+			: [];
+	}
 
-		// Extract simple #tags (alphanumeric, underscore, hyphen, and slash, no spaces)
-		//    Ensures it's not part of a URL or an already processed enclosed tag.
-		//    Allows / in the middle of the tag, but not at the start or end of the simple tag.
-		//    Diacritics regex range from https://stackoverflow.com/questions/30225552/regex-for-diacritics
-		const simpleTagRegex = /(?<!\S)#([A-Za-zÀ-ÖØ-öø-įĴ-őŔ-žǍ-ǰǴ-ǵǸ-țȞ-ȟȤ-ȳɃɆ-ɏḀ-ẞƀ-ƓƗ-ƚƝ-ơƤ-ƥƫ-ưƲ-ƶẠ-ỿ0-9_][A-Za-zÀ-ÖØ-öø-įĴ-őŔ-žǍ-ǰǴ-ǵǸ-țȞ-ȟȤ-ȳɃɆ-ɏḀ-ẞƀ-ƓƗ-ƚƝ-ơƤ-ƥƫ-ưƲ-ƶẠ-ỿ0-9_/\-]*[A-Za-zÀ-ÖØ-öø-įĴ-őŔ-žǍ-ǰǴ-ǵǸ-țȞ-ȟȤ-ȳɃɆ-ɏḀ-ẞƀ-ƓƗ-ƚƝ-ơƤ-ƥƫ-ưƲ-ƶẠ-ỿ0-9_]|[A-Za-zÀ-ÖØ-öø-įĴ-őŔ-žǍ-ǰǴ-ǵǸ-țȞ-ȟȤ-ȳɃɆ-ɏḀ-ẞƀ-ƓƗ-ƚƝ-ơƤ-ƥƫ-ưƲ-ƶẠ-ỿ0-9_]+)(?![#\w/])/g;
-		let matchSimple;
-		while ((matchSimple = simpleTagRegex.exec(content)) !== null) {
-			const rawSimpleTag = matchSimple[1].trim();
-			if (rawSimpleTag !== '') {
-				if (this.flattenTags && rawSimpleTag.includes('/')) {
-					const parts = rawSimpleTag.split('/');
-					for (const part of parts) {
-						tags.add(part);
+	protected override async templatePreviewSamples(ctx: ImportContext, images: PreviewImageStore): Promise<NoteTemplateSample[]> {
+		const samples: NoteTemplateSample[] = [];
+		for (const file of this.files) {
+			if (samples.length >= TEMPLATE_PREVIEW_LIMIT || await ctx.shouldStop()) break;
+			await readZip(file, async (_zip, entries) => {
+				const database = this.applicationDatabase(entries);
+				if (database) {
+					const remaining = TEMPLATE_PREVIEW_LIMIT - samples.length;
+					samples.push(...await this.applicationPreviewSamples(ctx, database, entries, remaining, images));
+					return;
+				}
+
+				const metadata = await this.collectMetadata(ctx, entries);
+				const resolvePreviewAsset = this.previewAssetResolver(entries, images);
+				for (const entry of entries) {
+					if (samples.length >= TEMPLATE_PREVIEW_LIMIT || await ctx.shouldStop()) break;
+					if (entry.extension !== 'md' && entry.extension !== 'markdown') continue;
+
+					try {
+						const title = parseFilePath(entry.parent).basename || entry.basename;
+						const converted = await convertBearNote(await entry.readText(), {
+							basename: title,
+							parent: entry.parent,
+							flattenTags: this.flattenTags,
+							tagPlacement: this.tagPlacement,
+							resolveAsset: resolvePreviewAsset,
+						});
+						const noteMetadata = metadata[entry.parent];
+						const generatedProperties = this.tagPlacement === 'property' && converted.tags.length > 0
+							? { tags: converted.tags }
+							: undefined;
+						samples.push({
+							title,
+							path: normalizePath(`${this.outputLocation}/${title}.md`),
+							content: this.mobileSafePreview(converted.content),
+							variables: { tags: converted.tags },
+							generatedProperties,
+							sourceId: noteMetadata?.id,
+							times: { ctime: noteMetadata?.ctime, mtime: noteMetadata?.mtime },
+						});
+					}
+					catch (error) {
+						console.warn(`Could not preview Bear note ${entry.fullpath}`, error);
 					}
 				}
-				else {
-					tags.add(rawSimpleTag);
-				}
+			}).catch(error => {
+				console.warn(`Could not preview Bear backup ${file.fullpath}`, error);
+			});
+		}
+		return samples;
+	}
+
+	private mobileSafePreview(content: string): string {
+		if (!Platform.isMobile) return content;
+
+		// The iOS test build can fail to load Obsidian's lazy Temml resource,
+		// rejecting with a bare DOM Event and leaving the preview partly mounted.
+		// Show TeX source notation instead. Images remain fully previewable, and
+		// this changes only the template preview, never the imported note.
+		return transformBearMarkdownOutsideCode(content, outsideCode =>
+			outsideCode.replace(/(?<!\\)\$/g, '\\$')
+		);
+	}
+
+	private applicationDatabase(entries: ZipEntryFile[]): ZipEntryFile | undefined {
+		return entries.find(entry => /(?:^|\/)Application Data\/database\.sqlite$/i.test(entry.filepath));
+	}
+
+	private applicationAttachmentKey(attachment: BearApplicationAttachment): string {
+		return normalizePath(`${attachment.id}/${attachment.filename}`).normalize('NFC').toLocaleLowerCase('en');
+	}
+
+	private applicationAttachmentEntries(entries: ZipEntryFile[]): Map<string, ZipEntryFile> {
+		const result = new Map<string, ZipEntryFile>();
+		for (const entry of entries) {
+			const parts = normalizePath(entry.filepath).split('/');
+			if (parts.length < 2 || !/\/Local Files\//i.test(entry.filepath)) continue;
+
+			const key = parts.slice(-2).join('/').normalize('NFC').toLocaleLowerCase('en');
+			result.set(key, entry);
+		}
+		return result;
+	}
+
+	private async applicationPreviewSamples(
+		ctx: ImportContext,
+		database: ZipEntryFile,
+		entries: ZipEntryFile[],
+		limit: number,
+		images: PreviewImageStore,
+	): Promise<NoteTemplateSample[]> {
+		const samples: NoteTemplateSample[] = [];
+		const notes = await readBearApplicationDatabase(await database.read());
+		const attachmentEntries = this.applicationAttachmentEntries(entries);
+		const previewEntry = this.previewAssetResolver(entries, images);
+
+		for (const note of notes) {
+			if (samples.length >= limit || await ctx.shouldStop()) break;
+			if (note.encrypted) continue;
+
+			try {
+				const title = sanitizeFileName(note.title, this.outputLocation);
+				const parent = `${note.id}.textbundle`;
+				const prepared = prepareBearApplicationMarkdown(note);
+				const converted = await convertBearNote(prepared.content, {
+					basename: note.title,
+					parent,
+					flattenTags: this.flattenTags,
+					tagPlacement: this.tagPlacement,
+					resolveAsset: async assetPath => {
+						const attachment = prepared.assets.get(normalizePath(assetPath));
+						if (!attachment) return PREVIEW_IMAGE_PLACEHOLDER;
+
+						const entry = attachmentEntries.get(this.applicationAttachmentKey(attachment));
+						return entry ? await previewEntry(entry.filepath) : PREVIEW_IMAGE_PLACEHOLDER;
+					},
+				});
+				const generatedProperties = this.tagPlacement === 'property' && converted.tags.length > 0
+					? { tags: converted.tags }
+					: undefined;
+				samples.push({
+					title,
+					path: normalizePath(`${this.outputLocation}/${title}.md`),
+					content: this.mobileSafePreview(converted.content),
+					variables: { tags: converted.tags },
+					generatedProperties,
+					sourceId: note.id,
+					times: { ctime: note.ctime, mtime: note.mtime },
+				});
+			}
+			catch (error) {
+				console.warn(`Could not preview Bear note ${note.id}`, error);
 			}
 		}
 
-		const finalTags = Array.from(tags);
-		return finalTags;
+		return samples;
+	}
+
+	private previewAssetResolver(entries: ZipEntryFile[], images: PreviewImageStore): (assetPath: string) => Promise<string> {
+		const assets = new Map(entries.map(entry => [normalizePath(entry.filepath), entry]));
+
+		return async assetPath => {
+			const normalizedPath = normalizePath(assetPath);
+			const entry = assets.get(normalizedPath);
+			const mime = entry ? previewImageMime(entry.extension) : undefined;
+			if (!entry || !mime) {
+				return PREVIEW_IMAGE_PLACEHOLDER;
+			}
+
+			return await images.get(entry.fullpath, mime, () => entry.read(), entry.size);
+		};
 	}
 
 	async import(ctx: ImportContext): Promise<void> {
@@ -83,107 +235,101 @@ export class Bear2bkImporter extends FormatImporter {
 
 		let { files } = this;
 		if (files.length === 0) {
-			new Notice('Please pick at least one file to import.');
+			new Notice(i18n.common.msgPickFile());
 			return;
 		}
 
 		let folder = await this.getOutputFolder();
 		if (!folder) {
-			new Notice('Please select a location to export to.');
+			new Notice(i18n.common.msgPickOutput());
 			return;
 		}
 
 		let outputFolder = folder;
 
-		// match 1: assets/something.jpg
-		const assetMatcher = new RegExp('\\[[^\\]]*\\]\\((assets/[^\\)]+)\\)', 'gm');
-
-		const archiveFolder = await this.createFolders(`${folder.path}/archive`);
-		const trashFolder = await this.createFolders(`${folder.path}/trash`);
+		let archiveFolder: TFolder | null = null;
+		let trashFolder: TFolder | null = null;
+		const folderFor = async (metadata: Metadata | undefined): Promise<TFolder> => {
+			if (metadata?.archivedtime !== undefined) {
+				return archiveFolder ??= await this.createFolders(`${folder.path}/archive`);
+			}
+			if (metadata?.trashedtime !== undefined) {
+				return trashFolder ??= await this.createFolders(`${folder.path}/trash`);
+			}
+			return outputFolder;
+		};
 
 		for (let file of files) {
-			if (ctx.isCancelled()) return;
-			ctx.status('Processing ' + file.name);
+			if (await ctx.shouldStop()) return;
+			ctx.status(i18n.common.statusProcessing({ name: file.name }));
 			await readZip(file, async (zip, entries) => {
+				const database = this.applicationDatabase(entries);
+				if (database) {
+					await this.importApplicationData(ctx, database, entries, folderFor, idMapping);
+					return;
+				}
+
 				const metadataLookup = await this.collectMetadata(ctx, entries);
 				for (let entry of entries) {
-					if (ctx.isCancelled()) return;
+					if (await ctx.shouldStop()) return;
 					let { fullpath, filepath, parent, name, extension } = entry;
 					if (name === 'info.json' || name === 'tags.json' || name === 'backup.json') {
 						continue;
 					}
-					ctx.status('Processing ' + name);
+					ctx.status(i18n.common.statusProcessing({ name }));
 					try {
 						if (extension === 'md' || extension === 'markdown') {
 							const mdFilename = parseFilePath(parent).basename;
-							ctx.status('Importing note ' + mdFilename);
-							let mdContent = await entry.readText();
-							mdContent = this.removeMarkdownHeader(mdFilename, mdContent);
-
-							const assetMatches = [...mdContent.matchAll(assetMatcher)];
-							if (assetMatches.length > 0) {
-								for (const match of assetMatches) {
-									const [fullMatch, linkPath] = match;
-									let assetPath = path.join(parent, decodeURI(linkPath));
-									let replacementPath = await this.getAttachmentStoragePath(assetPath);
-
-									// Don't allow spaces in the file name.
-									replacementPath = encodeURI(replacementPath);
-
-									// NOTE: We can't use metadataCache.fileToLinktext to potentially shorten
-									// the path because the attachment might not yet exist, so we can't get a TFile.
-
-									const replacement = fullMatch.replace(linkPath, replacementPath);
-									mdContent = mdContent.replace(fullMatch, replacement);
-								}
-							}
-
-							// Replace spaces in enclosed tags with underscores and make them classic tags
-							mdContent = mdContent.replace(/#([^\n#]+?[^\s])#/g, (_match, tag) => { // require non-space before closing to avoid using next tag's opening #
-								return '#' + tag.replace(/\s+/g, '_');
+							ctx.status(i18n.common.statusImportingNote({ name: mdFilename }));
+							const metadata = metadataLookup[parent];
+							const targetFolder = await folderFor(metadata);
+							const notePath = normalizePath(`${targetFolder.path}/${mdFilename}.md`);
+							const { content: mdContent, tags } = await convertBearNote(await entry.readText(), {
+								basename: mdFilename,
+								parent,
+								flattenTags: this.flattenTags,
+								tagPlacement: this.tagPlacement,
+								resolveAsset: assetPath => this.getAttachmentStoragePath(assetPath, notePath),
 							});
-
-							// Remove special characters in simple tags
-							mdContent = mdContent.replace(/#([^0-9\s#]+)/g, (_match, tag) => {
-								let cleanTag = tag.replace(/[^A-Za-zÀ-ÖØ-öø-įĴ-őŔ-žǍ-ǰǴ-ǵǸ-țȞ-ȟȤ-ȳɃɆ-ɏḀ-ẞƀ-ƓƗ-ƚƝ-ơƤ-ƥƫ-ưƲ-ƶẠ-ỿ0-9_/\-]/g, '_');
-								cleanTag = cleanTag.replace(/_+/g, '_'); // collapse multiple underscores
-								return '#' + cleanTag;
-							});
-
-							// Extract tags from content
-							const tags = this.extractTagsFromContent(mdContent);
 
 							// Use just the filename without extension
 							const fileName = mdFilename;
-							const metadata = metadataLookup[parent];
-							let targetFolder = outputFolder;
-							if (metadata?.archivedtime !== undefined) {
-								targetFolder = archiveFolder;
-							}
-							else if (metadata?.trashedtime !== undefined) {
-								targetFolder = trashFolder;
+
+							const { file, written } = await this.writeNote(ctx, targetFolder, fileName, mdContent, {
+								sourceId: metadata?.id,
+								ctime: metadata?.ctime,
+								mtime: metadata?.mtime,
+							});
+
+							const noteTags = this.tagPlacement === 'property' ? tags : [];
+
+							if (written) {
+								if (metadata?.archivedtime || metadata?.trashedtime || noteTags.length > 0) {
+									await this.updateNoteFrontmatter(metadata, file, noteTags);
+								}
+								if (metadata?.ctime && metadata?.mtime) {
+									await this.modifyFileTimestamps(metadata, file);
+								}
 							}
 
-							const file = await this.saveAsMarkdownFile(targetFolder, fileName, mdContent);
-
-							if (this.storeId || metadata?.archivedtime || metadata?.trashedtime || tags.length > 0) {
-								await this.updateNoteFrontmatter(metadata, file, tags);
-							}
-							if (metadata?.ctime && metadata?.mtime) {
-								await this.modifFileTimestamps(metadata, file);
-							}
-
+							// Keep skipped notes as link targets without rewriting them.
 							idMapping[metadata?.id] = {
-								filename: fileName,
+								filename: parseFilePath(file.path).basename,
 								metadata: metadata,
 								file: file,
+								written,
 							};
 
-							ctx.reportNoteSuccess(mdFilename);
+							if (written) ctx.reportNoteSuccess(mdFilename);
 						}
 						else if (filepath.match(/\/assets\//g)) {
-							ctx.status('Importing asset ' + entry.name);
-							const outputPath = await this.getAttachmentStoragePath(entry.filepath);
+							ctx.status(i18n.importer.bear.statusImportingAsset({ name: entry.name }));
+							const noteParent = filepath.slice(0, filepath.indexOf('/assets/'));
+							const noteFolder = await folderFor(metadataLookup[noteParent]);
+							const noteName = parseFilePath(noteParent).basename;
+							const notePath = normalizePath(`${noteFolder.path}/${noteName}.md`);
+							const outputPath = await this.getAttachmentStoragePath(entry.filepath, notePath);
+							if (this.writtenAttachmentPaths.has(outputPath)) continue;
 							const assetData = await entry.read();
 
 							const writeOptions: DataWriteOptions = {};
@@ -201,24 +347,144 @@ export class Bear2bkImporter extends FormatImporter {
 								await this.vault.createBinary(outputPath, assetData);
 							}
 
+							this.writtenAttachmentPaths.add(outputPath);
 							ctx.reportAttachmentSuccess(entry.fullpath);
 						}
 						else {
-							ctx.reportSkipped(fullpath, 'unknown type of file');
+							ctx.reportSkipped(fullpath, i18n.importer.bear.reasonUnknownType());
 						}
 					}
 					catch (e) {
 						ctx.reportFailed(fullpath, e);
 					}
 				}
+			}).catch(error => {
+				ctx.reportFailed(file.fullpath, error);
 			});
 		}
 
-		ctx.status('Updating internal links…');
+		ctx.status(i18n.importer.bear.statusUpdatingLinks());
 
 		// Second pass to update links based on note IDs
-		this.updateNotesLinks(idMapping);
+		await this.updateNotesLinks(idMapping);
 
+	}
+
+	private async importApplicationData(
+		ctx: ImportContext,
+		database: ZipEntryFile,
+		entries: ZipEntryFile[],
+		folderFor: (metadata: Metadata | undefined) => Promise<TFolder>,
+		idMapping: Record<string, IDMappingValue>,
+	): Promise<void> {
+		const notes = await readBearApplicationDatabase(await database.read());
+		const attachmentEntries = this.applicationAttachmentEntries(entries);
+
+		for (const note of notes) {
+			if (await ctx.shouldStop()) return;
+			if (note.encrypted) {
+				ctx.reportSkipped(note.title || note.id, i18n.importer.bear.reasonEncrypted());
+				continue;
+			}
+
+			const metadata: Metadata = {
+				id: note.id,
+				ctime: note.ctime,
+				mtime: note.mtime,
+				archivedtime: note.archivedtime,
+				trashedtime: note.trashedtime,
+			};
+			const targetFolder = await folderFor(metadata);
+			const title = sanitizeFileName(note.title, targetFolder.path);
+			const notePath = normalizePath(`${targetFolder.path}/${title}.md`);
+			const parent = `${note.id}.textbundle`;
+			const prepared = prepareBearApplicationMarkdown(note);
+			const attachmentPaths = new Map<string, string>();
+
+			try {
+				const converted = await convertBearNote(prepared.content, {
+					basename: note.title,
+					parent,
+					flattenTags: this.flattenTags,
+					tagPlacement: this.tagPlacement,
+					resolveAsset: async assetPath => {
+						const attachment = prepared.assets.get(normalizePath(assetPath));
+						if (!attachment) {
+							const prefix = `${normalizePath(parent)}/`;
+							const normalizedPath = normalizePath(assetPath);
+							return normalizedPath.startsWith(prefix)
+								? normalizedPath.slice(prefix.length)
+								: normalizedPath;
+						}
+
+						const key = this.applicationAttachmentKey(attachment);
+						const entry = attachmentEntries.get(key);
+						if (!entry) return attachment.filename;
+
+						const outputPath = await this.getAttachmentStoragePath(entry.filepath, notePath);
+						attachmentPaths.set(key, outputPath);
+						return outputPath;
+					},
+				});
+
+				ctx.status(i18n.common.statusImportingNote({ name: title }));
+				const { file, written } = await this.writeNote(ctx, targetFolder, title, converted.content, {
+					sourceId: note.id,
+					ctime: note.ctime,
+					mtime: note.mtime,
+				});
+				const noteTags = this.tagPlacement === 'property' ? converted.tags : [];
+
+				if (written) {
+					if (note.archivedtime || note.trashedtime || noteTags.length > 0) {
+						await this.updateNoteFrontmatter(metadata, file, noteTags);
+					}
+					if (note.ctime && note.mtime) await this.modifyFileTimestamps(metadata, file);
+					ctx.reportNoteSuccess(title);
+				}
+
+				idMapping[note.id] = {
+					filename: parseFilePath(file.path).basename,
+					metadata,
+					file,
+					written,
+				};
+			}
+			catch (error) {
+				ctx.reportFailed(note.title || note.id, error);
+				continue;
+			}
+
+			for (const attachment of note.attachments) {
+				if (await ctx.shouldStop()) return;
+				const key = this.applicationAttachmentKey(attachment);
+				const entry = attachmentEntries.get(key);
+				if (!entry) {
+					ctx.reportSkipped(
+						`${attachment.id}/${attachment.filename}`,
+						i18n.importer.bear.reasonMissingAttachment(),
+					);
+					continue;
+				}
+
+				try {
+					ctx.status(i18n.importer.bear.statusImportingAsset({ name: entry.name }));
+					const outputPath = attachmentPaths.get(key)
+						?? await this.getAttachmentStoragePath(entry.filepath, notePath);
+					if (this.writtenAttachmentPaths.has(outputPath)) continue;
+					const writeOptions: DataWriteOptions = {};
+					if (entry.ctime) writeOptions.ctime = entry.ctime.getTime();
+					if (entry.mtime) writeOptions.mtime = entry.mtime.getTime();
+
+					await this.vault.createBinary(outputPath, await entry.read(), writeOptions);
+					this.writtenAttachmentPaths.add(outputPath);
+					ctx.reportAttachmentSuccess(entry.fullpath);
+				}
+				catch (error) {
+					ctx.reportFailed(entry.fullpath, error);
+				}
+			}
+		}
 	}
 
 	private async updateNoteFrontmatter(metaData: Metadata | undefined, file: TFile, tags: string[]) {
@@ -227,10 +493,7 @@ export class Bear2bkImporter extends FormatImporter {
 			mtime: metaData?.mtime,
 		};
 
-		this.app.fileManager.processFrontMatter(file, (frontmatter) => {
-			if (this.storeId && metaData?.id) {
-				frontmatter['id'] = metaData.id;
-			}
+		await this.app.fileManager.processFrontMatter(file, (frontmatter) => {
 			if (metaData?.archivedtime) {
 				frontmatter['archived'] = new Date(metaData.archivedtime).toISOString().slice(0, 19);
 			}
@@ -244,7 +507,7 @@ export class Bear2bkImporter extends FormatImporter {
 		}, writeOptions);
 	}
 
-	private async modifFileTimestamps(metaData: Metadata, file: TFile) {
+	private async modifyFileTimestamps(metaData: Metadata, file: TFile) {
 		const writeOptions: DataWriteOptions = {
 			ctime: metaData.ctime,
 			mtime: metaData.mtime,
@@ -253,14 +516,14 @@ export class Bear2bkImporter extends FormatImporter {
 	}
 
 	private updateNotesLinks(idMapping: Record<string, IDMappingValue>): Promise<void> {
-		const updatePromises = Object.values(idMapping).map(async (note) => {
+		const updatePromises = Object.values(idMapping).filter(note => note.written).map(async (note) => {
 			const { metadata, file } = note;
 			const writeOptions: DataWriteOptions = {
 				ctime: metadata?.ctime,
 				mtime: metadata?.mtime,
 			};
 			await this.vault.process(file, (mdContent) => {
-				return mdContent.replace(/bear:\/\/x-callback-url\/open-note\?id=([A-Z0-9\-]+)/g,
+				return mdContent.replace(/bear:\/\/x-callback-url\/open-note\?id=([A-Z0-9-]+)/g,
 					(match, noteId) => {
 						const noteTitle = idMapping[noteId]?.filename;
 						if (noteTitle) {
@@ -276,7 +539,7 @@ export class Bear2bkImporter extends FormatImporter {
 	private async collectMetadata(ctx: ImportContext, entries: ZipEntryFile[]): Promise<{ [key: string]: Metadata }> {
 		let metaData: { [key: string]: Metadata } = {};
 		for (let entry of entries) {
-			if (ctx.isCancelled()) return metaData;
+			if (await ctx.shouldStop()) return metaData;
 
 			if (entry.name !== 'info.json') {
 				continue;
@@ -306,7 +569,7 @@ export class Bear2bkImporter extends FormatImporter {
 	 * with other assets existing in the vault or named using this function,
 	 * even if the file has not yet been created.
 	 */
-	private async getAttachmentStoragePath(attachmentPath: string): Promise<string> {
+	private async getAttachmentStoragePath(attachmentPath: string, sourcePath?: string): Promise<string> {
 		const normalizedPath = normalizePath(attachmentPath);
 
 		if (this.attachmentMap[normalizedPath]) {
@@ -314,31 +577,11 @@ export class Bear2bkImporter extends FormatImporter {
 		}
 
 		const usedPaths = Object.values(this.attachmentMap);
-		let outputPath = await this.getAvailablePathForAttachment(normalizedPath, usedPaths);
+		let outputPath = await this.getAvailablePathForAttachment(normalizedPath, usedPaths, sourcePath);
 		// Colons are not allowed in Obsidian file paths.
 		outputPath = outputPath.replace(/:/g, '');
 		this.attachmentMap[normalizedPath] = outputPath;
 		return outputPath;
 	}
 
-	/** Removes an H1 that is the first line of the content iff it matches the filename or is empty. */
-	private removeMarkdownHeader(mdFilename: string, mdContent: string): string {
-		if (!mdContent.startsWith('# ')) {
-			return mdContent;
-		}
-
-		const idx = mdContent.indexOf('\n');
-		let heading = idx > 0
-			? mdContent.substring(2, idx)
-			: mdContent.substring(2);
-		heading = heading.trim();
-
-		if (heading !== mdFilename.trim() && heading !== '') {
-			return mdContent;
-		}
-
-		return idx > 0
-			? mdContent.substring(idx + 1)
-			: '';
-	}
 }
