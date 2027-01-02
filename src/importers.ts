@@ -15,6 +15,7 @@ import { NotionImporter } from './formats/notion';
 import { NotionAPIImporter } from './formats/notion-api';
 import { OneNoteImporter } from './formats/onenote';
 import { OneNoteFileImporter } from './formats/onenote-file';
+import { ReflectImporter } from './formats/reflect-json';
 import { RoamJSONImporter } from './formats/roam-json';
 import { SamsungNotesImporter } from './formats/samsung-notes';
 import { TextbundleImporter } from './formats/textbundle';
@@ -89,6 +90,10 @@ export const IMPORTERS: Record<string, ImporterDefinition> = {
 		importer: NotionImporter,
 		helpPermalink: 'import/notion',
 	},
+	'reflect-json': {
+		importer: ReflectImporter,
+		helpPermalink: 'import/reflect',
+	},
 	'roam-json': {
 		importer: RoamJSONImporter,
 		helpPermalink: 'import/roam',
@@ -116,6 +121,7 @@ export const FALLBACK_ICONS: Record<string, IconName> = {
 	'files': 'copy',
 	'html': 'code-2',
 	'markdown': 'file-text',
+	'reflect-json': 'book-open',
 	'samsung-notes': 'pencil',
 	'textbundle': 'package',
 	'tomboy': 'sticky-note',

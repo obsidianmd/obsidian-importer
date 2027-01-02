@@ -18,6 +18,7 @@ import { Bear2bkImporter } from '../../src/formats/bear-bear2bk';
 import { EvernoteEnexImporter } from '../../src/formats/evernote-enex';
 import { NotionImporter } from '../../src/formats/notion';
 import { OneNoteFileImporter } from '../../src/formats/onenote-file';
+import { ReflectImporter } from '../../src/formats/reflect-json';
 import { RoamJSONImporter } from '../../src/formats/roam-json';
 import { TextbundleImporter } from '../../src/formats/textbundle';
 import { ImportContext } from '../../src/import-context';
@@ -105,6 +106,12 @@ const cases: Array<{
 		Importer: OneNoteFileImporter,
 		id: 'onenote-file',
 		fixture: fixture('onenote-file', 'fixtures', 'testOneNote2016.one'),
+	},
+	{
+		name: 'Reflect',
+		Importer: ReflectImporter,
+		id: 'reflect-json',
+		fixture: fixture('reflect', 'sample-reflect-export.json'),
 	},
 	{
 		name: 'Roam',
